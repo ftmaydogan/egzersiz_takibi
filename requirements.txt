@@ -1,0 +1,8 @@
+mediapipe>=0.10.20
+opencv-python
+numpy
+pandas
+streamlit>=1.40
+fpdf2>=2.7
+matplotlib
+imageio-ffmpeg

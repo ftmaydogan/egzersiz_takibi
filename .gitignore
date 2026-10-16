@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+
+# Sanal ortamlar
+venv/
+.venv/
+env/
+
+# Poz modeli (ilk çalıştırmada otomatik iner)
+*.task
+
+# Videolar ve üretilen çıktılar
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*_rapor.pdf
+*_tekrarlar.csv
+*_kareler.csv
+
+# Editör / sistem
+.vscode/
+.idea/
+.DS_Store
