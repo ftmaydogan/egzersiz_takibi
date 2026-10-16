@@ -1,0 +1,17 @@
+# Açık ve koyu tema: Streamlit sistem ayarına göre seçer,
+# sağ üstteki menüden (Settings > Theme) değiştirilebilir.
+
+[theme.light]
+primaryColor = "#2F6F62"
+backgroundColor = "#F3F6F5"
+secondaryBackgroundColor = "#E6EEEB"
+textColor = "#1E2A2B"
+
+[theme.dark]
+primaryColor = "#3F8A78"
+backgroundColor = "#121B1A"
+secondaryBackgroundColor = "#1B2826"
+textColor = "#E4ECEA"
+
+[browser]
+gatherUsageStats = false

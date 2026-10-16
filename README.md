@@ -15,14 +15,20 @@ https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_
 
 ## Kullanım
 
-**Web arayüzü (video yükleyerek):**
+**Web arayüzü:**
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
-Tarayıcıda `http://localhost:8501` açılır. Egzersizi seçin, videoyu yükleyin, **Analiz et**'e basın.
+Tarayıcıda `http://localhost:8501` açılır. İki kaynak var:
+
+- **Canlı kamera:** Egzersizi seçin, **Başlat**'a basın. Geri sayımdan sonra sayaç canlı çalışır.
+  **Durdur**'a basınca (ya da süre sınırı / hedef tekrar dolunca) rapor ekranı açılır.
+  Kamera açılmazsa kamera numarasını 1 yapın veya kamerayı kullanan diğer uygulamaları kapatın.
+- **Video yükle:** Videoyu yükleyin, **Analiz et**'e basın.
+
 Sonuç ekranında işlenmiş video, açı grafiği, tekrar tablosu ve indirme düğmeleri bulunur.
 
-**Komut satırı (webcam ile canlı):**
+**Komut satırı (arayüzsüz, OpenCV penceresiyle):**
 ```bash
 python egzersiz.py --egzersiz squat
 python egzersiz.py --egzersiz curl --video video.mp4 --cikti sonuc.mp4
@@ -36,6 +42,8 @@ python egzersiz.py --egzersiz curl --video video.mp4 --cikti sonuc.mp4
 | `isleme.py` | Videoyu işler; kare verisi ve tekrar bazlı özet (süre, min/maks açı, hareket aralığı) toplar |
 | `rapor.py` | PDF seans raporu, CSV dışa aktarma, otomatik değerlendirme metni |
 | `app.py` | Streamlit arayüzü |
+| `stil.py` | Renkler, yazı tipi, üst bant, canlı takip paneli; ekip adları `EKIP` listesinden |
+| `.streamlit/config.toml` | Arayüz teması |
 
 ## Desteklenen egzersizler
 

@@ -88,6 +88,16 @@ def _tarayici_icin_donustur(girdi, cikti, giris_fps=None):
         return girdi
 
 
+BEYAZ, AMBER = (255, 255, 255), (31, 121, 183)  # BGR; arayüzdeki amber ile aynı
+
+
+def _yaz(kare, metin, satir, olcek, renk=BEYAZ):
+    """Videonun üstüne koyu kenarlı, okunaklı yazı."""
+    y = 36 + satir * 34
+    cv2.putText(kare, metin, (14, y), cv2.FONT_HERSHEY_DUPLEX, olcek, (30, 42, 43), 5, cv2.LINE_AA)
+    cv2.putText(kare, metin, (14, y), cv2.FONT_HERSHEY_DUPLEX, olcek, renk, 2, cv2.LINE_AA)
+
+
 SUTUNLAR = ["tekrar", "baslangic_s", "bitis_s", "sure_s", "min_aci", "max_aci",
             "hareket_araligi", "hatali", "uyarilar"]
 
@@ -128,6 +138,7 @@ class Seans:
         self._son_ms = -1
         self.son_aci = None
         self.son_uyarilar = []
+        self.poz_var = False
         # o anki tekrarın verileri
         self._t_bas, self._t_min, self._t_max, self._t_uyari = 0.0, None, None, set()
 
@@ -141,6 +152,7 @@ class Seans:
         sonuc = self.landmarker.detect_for_video(goruntu, zaman_ms)
         self.kare_no += 1
         self.son_uyarilar = []
+        self.poz_var = bool(sonuc.pose_landmarks)
 
         if sonuc.pose_landmarks:
             self.bulunan += 1
@@ -177,16 +189,12 @@ class Seans:
                                   "durum": sayac.durum, "uyari": "; ".join(self.son_uyarilar)})
 
             iskelet_ciz(kare, p, self.baglantilar)
-            cv2.putText(kare, f"Tekrar: {sayac.sayi}  Hatali: {sayac.hatali}", (10, 40),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-            cv2.putText(kare, f"Aci: {aci:.0f}  Durum: {sayac.durum}", (10, 80),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 0), 2)
+            _yaz(kare, f"Tekrar {sayac.sayi}   Hatali {sayac.hatali}", 0, 1.0)
+            _yaz(kare, f"Aci {aci:.0f}", 1, 0.8)
             for i, u in enumerate(uyarilar):
-                cv2.putText(kare, u, (10, 120 + 35 * i),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+                _yaz(kare, u, 2 + i, 0.8, AMBER)
         else:
-            cv2.putText(kare, "Kisi gorunmuyor", (10, 40),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+            _yaz(kare, "Kisi gorunmuyor", 0, 0.9, AMBER)
 
         if self.yazici is None:
             h, w = kare.shape[:2]

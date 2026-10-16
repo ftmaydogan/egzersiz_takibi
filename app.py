@@ -18,8 +18,12 @@ import streamlit as st
 from egzersiz import EGZERSIZLER, MODEL_DOSYASI, MODEL_URL
 from isleme import EGZERSIZ_ADLARI, IZLENEN_ACI, Seans, videoyu_isle
 from rapor import csv_raporu, degerlendirme_metni, kare_csv, pdf_raporu
+from html import escape
 
-st.set_page_config(page_title="Egzersiz Takibi", page_icon="🏋️", layout="wide")
+from stil import canli_panel, css, ust_bant
+
+st.set_page_config(page_title="Egzersiz Takibi", page_icon="🦵", layout="wide")
+st.markdown(css(st.context.theme.type), unsafe_allow_html=True)
 
 durum = st.session_state
 durum.setdefault("gecmis", [])     # bu oturumdaki analizlerin özeti
@@ -89,108 +93,113 @@ with st.sidebar:
     notlar = st.text_area("Notlar (rapora eklenir)", "", height=80)
 
 # ---------------- Ana alan ----------------
-st.title("Poz Tahmini ile Egzersiz Takibi")
-st.write("Kamerayla canlı takip edin ya da bir egzersiz videosu yükleyin. Sistem tekrarları "
-         "sayar, form hatalarını işaretler ve indirilebilir bir seans raporu hazırlar.")
+st.markdown(ust_bant(), unsafe_allow_html=True)
 
 if not os.path.exists(MODEL_DOSYASI):
-    st.info(f"İlk analizde poz modeli (~6 MB) indirilecek. İnternet yoksa modeli "
-            f"[buradan]({MODEL_URL}) indirip bu klasöre `{MODEL_DOSYASI}` adıyla koyun.")
+    st.markdown(f'<p class="ince-not">İlk başlatmada poz modeli (6 MB) internetten iner. İnternet yoksa '
+                f'<a href="{MODEL_URL}">modeli indirip</a> bu klasöre <code>{MODEL_DOSYASI}</code> adıyla koyun.</p>',
+                unsafe_allow_html=True)
 
-kaynak = st.radio("Kaynak", ["📷 Canlı kamera", "🎞️ Video yükle"], horizontal=True,
+kaynak = st.radio("Kaynak", ["Canlı kamera", "Video yükle"], horizontal=True,
                   disabled=durum.canli, label_visibility="collapsed")
 
 # ---------- Canlı kamera ----------
-if kaynak.startswith("📷"):
-    if not durum.canli:
-        st.markdown(
-            "**Nasıl yapılır?**\n"
-            "1. Kamerayı yere ya da masaya sabitleyin; **sol yanınız** kameraya dönük olsun.\n"
-            "2. Baştan ayağa kadraja girecek kadar uzaklaşın (genelde 2–3 m).\n"
-            "3. **Başlat**'a basın. Geri sayım bitince egzersize başlayın.\n"
-            "4. Bitince **Durdur**'a basın; rapor aşağıda açılır.")
-        c = st.columns([1, 1, 1, 1])
-        kamera_no = c[0].number_input("Kamera numarası", 0, 5, 0,
-                                      help="Dizüstünün kendi kamerası genelde 0'dır. "
-                                           "Harici USB kamera için 1 deneyin.")
-        hazirlik = c[1].number_input("Geri sayım (s)", 0, 15, 5,
-                                     help="Yerinize geçmeniz için süre; bu sürede sayım yapılmaz.")
-        sure_siniri = c[2].selectbox("Süre sınırı", [0, 30, 60, 120, 300],
-                                     format_func=lambda s: "Yok" if s == 0 else f"{s} s")
-        hedef = c[3].number_input("Hedef tekrar (0 = yok)", 0, 100, 0,
-                                  help="Bu sayıya ulaşınca kayıt kendiliğinden durur.")
+alan = st.empty()  # kurulum ve canlı ekran aynı yeri kullanır; eski öğeler ekranda kalmaz
+if kaynak == "Canlı kamera":
+    with alan.container():
+        if durum.get("kamera_hatasi"):
+            st.error(durum.pop("kamera_hatasi"))
+        if not durum.canli:
+            kutu = st.container(border=True)
+            kutu.markdown(
+                '<ol class="adimlar">'
+                '<li>Kamerayı masaya ya da yere sabitleyin; <b>sol yanınız</b> kameraya dönük olsun.</li>'
+                '<li>Baştan ayağa kadraja girecek kadar uzaklaşın, genelde 2–3 metre.</li>'
+                "<li><b>Başlat</b>'a basın, geri sayım bitince egzersize başlayın.</li>"
+                "<li>Bitirince <b>Durdur ve raporla</b>'ya basın.</li></ol>", unsafe_allow_html=True)
+            c = kutu.columns([1, 1, 1, 1])
+            kamera_no = c[0].number_input("Kamera numarası", 0, 5, 0,
+                                          help="Dizüstünün kendi kamerası genelde 0'dır. "
+                                               "Harici USB kamera için 1 deneyin.")
+            hazirlik = c[1].number_input("Geri sayım (s)", 0, 15, 5,
+                                         help="Yerinize geçmeniz için süre; bu sürede sayım yapılmaz.")
+            sure_siniri = c[2].selectbox("Süre sınırı", [0, 30, 60, 120, 300],
+                                         format_func=lambda s: "Yok" if s == 0 else f"{s} s")
+            hedef = c[3].number_input("Hedef tekrar (0 = yok)", 0, 100, 0,
+                                      help="Bu sayıya ulaşınca kayıt kendiliğinden durur.")
 
-        if st.button("▶ Başlat", type="primary", disabled=asagi >= yukari):
-            kamera = cv2.VideoCapture(int(kamera_no))
-            if not kamera.isOpened():
-                kamera.release()
-                st.error(
-                    f"{kamera_no} numaralı kamera açılamadı. Şunları deneyin:\n"
-                    "- Kamerayı kullanan başka bir uygulamayı (Zoom, Meet, `egzersiz.py`) kapatın.\n"
-                    "- Kamera numarasını 1 yapın.\n"
-                    "- Linux'ta kamera izni: `ls /dev/video*` ile cihazın göründüğünü kontrol edin.")
-            else:
-                try:
-                    durum.seans = Seans(egzersiz, asagi, yukari)
-                except Exception as e:
+            if kutu.button("Başlat", type="primary", disabled=asagi >= yukari, icon=":material/videocam:"):
+                kamera = cv2.VideoCapture(int(kamera_no))
+                if not kamera.isOpened():
                     kamera.release()
-                    st.error(f"Poz modeli yüklenemedi: {e}")
-                    st.stop()
-                durum.kamera = kamera
-                durum.canli = True
-                durum.baslangic = time.monotonic()
-                durum.ayarlar = {"hazirlik": hazirlik, "sure": sure_siniri, "hedef": hedef}
-                durum.sonuc = None
+                    st.error(
+                        f"{kamera_no} numaralı kamera açılamadı. Şunları deneyin:\n"
+                        "- Kamerayı kullanan başka bir uygulamayı (Zoom, Meet, `egzersiz.py`) kapatın.\n"
+                        "- Kamera numarasını 1 yapın.\n"
+                        "- Linux'ta kamera izni: `ls /dev/video*` ile cihazın göründüğünü kontrol edin.")
+                else:
+                    try:
+                        durum.seans = Seans(egzersiz, asagi, yukari)
+                    except Exception as e:
+                        kamera.release()
+                        st.error(f"Poz modeli yüklenemedi: {e}")
+                        st.stop()
+                    durum.kamera = kamera
+                    durum.canli = True
+                    durum.baslangic = time.monotonic()
+                    durum.ayarlar = {"hazirlik": hazirlik, "sure": sure_siniri, "hedef": hedef}
+                    durum.sonuc = None
+                    st.rerun()
+
+        else:  # kamera açık
+            ayar = durum.ayarlar
+            sol, sag = st.columns([3, 2], gap="medium")
+            goruntu_alani = sol.empty()
+            panel_alani = sag.empty()
+            # Kurulum ekranından kalan soluk öğeleri (ör. "Başlat") canlı takip sırasında gizle
+            st.markdown("<style>[data-stale='true']{display:none !important}</style>",
+                        unsafe_allow_html=True)
+            if sag.button("Durdur ve raporla", type="primary", icon=":material/stop_circle:",
+                          width="stretch"):
+                canli_bitir()
                 st.rerun()
 
-    else:  # kamera açık
-        if st.button("■ Durdur ve raporla", type="primary"):
+            kamera, seans = durum.kamera, durum.seans
+            bitti = False
+            while not bitti:
+                ok, kare = kamera.read()
+                if not ok:
+                    durum.kamera_hatasi = ("Kameradan görüntü gelmiyor. Kablo ya da bağlantı kopmuş olabilir; "
+                                           "kamerayı kullanan başka bir uygulama varsa kapatıp tekrar başlatın.")
+                    break
+                gecen = time.monotonic() - durum.baslangic
+                kalan_hazirlik = ayar["hazirlik"] - gecen
+
+                if kalan_hazirlik > 0:  # geri sayım: sadece görüntü
+                    h, w = kare.shape[:2]
+                    sayi_yazi = str(int(kalan_hazirlik) + 1)
+                    for kalinlik, renk in ((22, (30, 42, 43)), (10, (215, 224, 191))):
+                        cv2.putText(kare, sayi_yazi, (w // 2 - 45, h // 2 + 45),
+                                    cv2.FONT_HERSHEY_DUPLEX, 4, renk, kalinlik, cv2.LINE_AA)
+                    panel_alani.markdown(canli_panel(0, 0, None, asagi, yukari, "yukari", [], 0,
+                                                     ayar["hedef"], hazirlik=int(kalan_hazirlik) + 1),
+                                         unsafe_allow_html=True)
+                else:
+                    zaman = gecen - ayar["hazirlik"]
+                    kare = seans.kare_isle(kare, zaman)
+                    panel_alani.markdown(canli_panel(
+                        seans.sayac.sayi, seans.sayac.hatali, seans.son_aci if seans.poz_var else None,
+                        asagi, yukari, seans.sayac.durum, seans.son_uyarilar, zaman, ayar["hedef"]),
+                        unsafe_allow_html=True)
+                    if ayar["sure"] and zaman >= ayar["sure"]:
+                        bitti = True
+                    if ayar["hedef"] and seans.sayac.sayi >= ayar["hedef"]:
+                        bitti = True
+
+                goruntu_alani.image(cv2.cvtColor(ekran_boyutu(kare), cv2.COLOR_BGR2RGB), width="stretch")
+
             canli_bitir()
             st.rerun()
-
-        ayar = durum.ayarlar
-        m = st.columns(4)
-        m_tekrar, m_hatali, m_aci, m_sure = (k.empty() for k in m)
-        uyari_alani = st.empty()
-        goruntu_alani = st.empty()
-
-        kamera, seans = durum.kamera, durum.seans
-        bitti = False
-        while not bitti:
-            ok, kare = kamera.read()
-            if not ok:
-                st.error("Kameradan görüntü alınamadı.")
-                break
-            gecen = time.monotonic() - durum.baslangic
-            kalan_hazirlik = ayar["hazirlik"] - gecen
-
-            if kalan_hazirlik > 0:  # geri sayım: sadece görüntü
-                h, w = kare.shape[:2]
-                cv2.putText(kare, f"{int(kalan_hazirlik) + 1}", (w // 2 - 40, h // 2 + 40),
-                            cv2.FONT_HERSHEY_SIMPLEX, 4, (0, 255, 255), 8)
-                cv2.putText(kare, "Yerine gec", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2)
-                m_sure.metric("Durum", "Hazırlan")
-            else:
-                zaman = gecen - ayar["hazirlik"]
-                kare = seans.kare_isle(kare, zaman)
-                m_tekrar.metric("Tekrar", seans.sayac.sayi,
-                                help=f"Hedef: {ayar['hedef']}" if ayar["hedef"] else None)
-                m_hatali.metric("Hatalı", seans.sayac.hatali)
-                m_aci.metric("Açı", f"{seans.son_aci:.0f}°" if seans.son_aci is not None else "–")
-                m_sure.metric("Süre", f"{int(zaman) // 60}:{int(zaman) % 60:02d}")
-                if seans.son_uyarilar:
-                    uyari_alani.warning(" · ".join(seans.son_uyarilar))
-                else:
-                    uyari_alani.empty()
-                if ayar["sure"] and zaman >= ayar["sure"]:
-                    bitti = True
-                if ayar["hedef"] and seans.sayac.sayi >= ayar["hedef"]:
-                    bitti = True
-
-            goruntu_alani.image(cv2.cvtColor(ekran_boyutu(kare), cv2.COLOR_BGR2RGB))
-
-        canli_bitir()
-        st.rerun()
 
 # ---------- Video yükleme ----------
 else:
@@ -218,7 +227,7 @@ else:
 if durum.sonuc and not durum.canli:
     sonuc, video_adi = durum.sonuc
     st.divider()
-    st.subheader(f"Sonuç · {video_adi}")
+    st.subheader(f"Sonuç: {video_adi}")
 
     m = st.columns(4)
     m[0].metric("Toplam tekrar", sonuc.toplam_tekrar)
@@ -229,7 +238,7 @@ if durum.sonuc and not durum.canli:
     if sonuc.tespit_orani < 80:
         st.warning("Poz karelerin önemli bir kısmında bulunamadı; sonuçlar eksik olabilir. "
                    "Işığı, kamera açısını ve kadrajı kontrol edin.")
-    st.info(degerlendirme_metni(sonuc))
+    st.markdown(f'<div class="not-kutu">{escape(degerlendirme_metni(sonuc))}</div>', unsafe_allow_html=True)
 
     sol, sag = st.columns([1, 1])
     with sol:
@@ -265,13 +274,13 @@ if durum.sonuc and not durum.canli:
     st.subheader("Rapor indir")
     taban = os.path.splitext(video_adi)[0].replace(" ", "_").replace(":", "")
     d = st.columns(4)
-    d[0].download_button("📄 PDF seans raporu", pdf_raporu(sonuc, kisi, video_adi, notlar),
-                         f"{taban}_rapor.pdf", "application/pdf", type="primary")
-    d[1].download_button("📊 Tekrar tablosu (CSV)", csv_raporu(sonuc), f"{taban}_tekrarlar.csv", "text/csv")
-    d[2].download_button("📈 Kare verisi (CSV)", kare_csv(sonuc), f"{taban}_kareler.csv", "text/csv")
+    d[0].download_button("PDF seans raporu", pdf_raporu(sonuc, kisi, video_adi, notlar),
+                         f"{taban}_rapor.pdf", "application/pdf", type="primary", icon=":material/picture_as_pdf:")
+    d[1].download_button("Tekrar tablosu (CSV)", csv_raporu(sonuc), f"{taban}_tekrarlar.csv", "text/csv", icon=":material/table:")
+    d[2].download_button("Kare verisi (CSV)", kare_csv(sonuc), f"{taban}_kareler.csv", "text/csv", icon=":material/timeline:")
     if sonuc.islenmis_video and os.path.exists(sonuc.islenmis_video):
         with open(sonuc.islenmis_video, "rb") as f:
-            d[3].download_button("🎬 İşlenmiş video", f.read(), f"{taban}_islenmis.mp4", "video/mp4")
+            d[3].download_button("İşlenmiş video", f.read(), f"{taban}_islenmis.mp4", "video/mp4", icon=":material/movie:")
 
 if len(durum.gecmis) > 1 and not durum.canli:
     st.divider()
