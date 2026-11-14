@@ -143,12 +143,19 @@ def pdf_raporu(sonuc, kisi="", video_adi="", notlar=""):
     pdf.cell(0, 7, "Değerlendirme", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("DejaVu", "", 9.5)
     pdf.multi_cell(0, 5.2, degerlendirme_metni(sonuc), new_x="LMARGIN", new_y="NEXT")
-    if notlar.strip():
-        pdf.ln(1)
-        pdf.set_text_color(110)
-        pdf.multi_cell(0, 5.2, f"Not: {notlar.strip()}", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_text_color(20)
     pdf.ln(3)
+
+    # Seans notu: ayrı başlık ve açık mavi zeminli kutu, normal koyu yazı (silik görünmesin)
+    if notlar.strip():
+        pdf.set_font("DejaVu", "B", 11)
+        pdf.set_text_color(20)
+        pdf.cell(0, 7, "Seans notu", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("DejaVu", "", 10)
+        pdf.set_fill_color(236, 241, 254)
+        pdf.set_draw_color(46, 91, 218)
+        pdf.multi_cell(0, 5.6, notlar.strip(), border="L", fill=True, padding=(2.5, 3, 2.5, 4),
+                       new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(3)
 
     # Grafik
     if len(sonuc.kareler):

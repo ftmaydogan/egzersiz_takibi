@@ -9,30 +9,30 @@ from html import escape
 
 PALET = {
     "acik": {
-        "zemin": "#F3F6F5",       # serin klinik zemin
+        "zemin": "#F5F7FA",       # nötr, hafif soğuk gri zemin
         "yuzey": "#FFFFFF",
-        "murekkep": "#1E2A2B",    # ana yazı
-        "soluk": "#5E6B6A",       # ikincil yazı
-        "cizgi": "#D5DFDC",
-        "vurgu": "#2F6F62",       # okaliptüs yeşili
-        "vurgu_zemin": "#E3EFEB",
-        "su": "#4E7F99",          # açı göstergesi
-        "amber": "#9A6514",       # form uyarısı
-        "amber_zemin": "#FBF1DE",
+        "murekkep": "#172033",    # ana yazı (koyu lacivert-gri)
+        "soluk": "#5B6577",       # ikincil yazı
+        "cizgi": "#E2E6EE",
+        "vurgu": "#2E5BDA",       # sakin kurumsal mavi
+        "vurgu_zemin": "#ECF1FE",
+        "su": "#0B8DA6",          # açı göstergesi / ölçülen eklem (camgöbeği)
+        "amber": "#B54708",       # form uyarısı
+        "amber_zemin": "#FEF4E6",
         "halka": "#FFFFFF",
     },
     "koyu": {
-        "zemin": "#121B1A",
-        "yuzey": "#1A2624",
-        "murekkep": "#E4ECEA",
-        "soluk": "#9AABA7",
-        "cizgi": "#2D3D3A",
-        "vurgu": "#6CBBA7",
-        "vurgu_zemin": "#1E3833",
-        "su": "#82B6D2",
-        "amber": "#E6B054",
-        "amber_zemin": "#3A2E17",
-        "halka": "#1A2624",
+        "zemin": "#0E1117",
+        "yuzey": "#161B24",
+        "murekkep": "#E7EAF0",
+        "soluk": "#9AA4B5",
+        "cizgi": "#252C38",
+        "vurgu": "#6F96F5",
+        "vurgu_zemin": "#1A2442",
+        "su": "#4CC3D9",
+        "amber": "#F2B04A",
+        "amber_zemin": "#33260F",
+        "halka": "#161B24",
     },
 }
 
@@ -106,6 +106,48 @@ h3 {{ font-weight: 600; }}
 .panel .form.iyi {{ background: var(--vurgu-zemin); color: var(--vurgu); }}
 .panel .form.uyari {{ background: var(--amber-zemin); color: var(--amber); }}
 .panel .form.bekle {{ background: var(--zemin); color: var(--soluk); }}
+/* Form uyarısında bütün panel amber çerçeve alır; uyarı yazısı büyür */
+.panel.uyari-var {{ border: 3px solid var(--amber); box-shadow: 0 0 0 6px var(--amber-zemin); }}
+.panel.uyari-var .form.uyari {{ font-size: 1.25rem; padding: 0.9rem 1rem; }}
+/* Sesli geri bildirim oynatıcısı ekranda görünmesin */
+.st-key-ses_alani {{ position: absolute !important; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }}
+
+/* Egzersiz kartları: st.container(key="kart_...") -> .st-key-kart_... */
+[class*="st-key-kart_"] {{ border-radius: 16px; transition: border-color .15s, background .15s; }}
+[class*="st-key-kart_sec_"] {{ border: 2px solid var(--vurgu) !important; background: var(--vurgu-zemin); }}
+.kart {{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 7.6rem; }}
+.kart svg {{ flex: none; }}
+.kart b {{ display: block; font-size: 1.08rem; color: var(--murekkep); white-space: nowrap; }}
+.kart span {{ display: block; color: var(--soluk); font-size: 0.88rem; line-height: 1.35; margin-top: 0.15rem; }}
+.bolum-baslik {{ color: var(--soluk); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.06em;
+                 text-transform: uppercase; margin: 0 0 0.5rem; }}
+
+/* "Nasıl durmalı" çizimi */
+.durus {{ background: var(--zemin); border: 1px solid var(--cizgi); border-radius: 14px; padding: 0.7rem 0.8rem 0.5rem; }}
+.durus p {{ margin: 0.35rem 0 0; color: var(--soluk); font-size: 0.86rem; text-align: center; }}
+
+/* Kenar çubuğundaki seans listesi: hasta başlığı + liste satırları */
+.hasta-baslik {{ display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0 0.35rem; }}
+.hasta-baslik .avatar {{ width: 2rem; height: 2rem; border-radius: 50%; flex: none; display: grid; place-items: center;
+                        background: var(--vurgu-zemin); color: var(--vurgu); font-weight: 800; font-size: 0.8rem; }}
+.hasta-baslik b {{ display: block; font-size: 0.95rem; line-height: 1.2; }}
+.hasta-baslik small {{ color: var(--soluk); font-size: 0.78rem; }}
+[class*="st-key-seans_"] button {{
+  justify-content: flex-start !important; text-align: left; padding: 0.5rem 0.75rem !important;
+  background: var(--yuzey) !important; color: var(--murekkep) !important;
+  border: 1px solid var(--cizgi) !important; border-left: 3px solid var(--cizgi) !important;
+  border-radius: 10px !important; font-weight: 400 !important; min-height: 0 !important; }}
+[class*="st-key-seans_"] button p {{ font-size: 0.84rem; line-height: 1.4; margin: 0; color: var(--soluk); }}
+[class*="st-key-seans_"] button p strong {{ color: var(--murekkep); font-size: 0.9rem; }}
+[class*="st-key-seans_"] button:hover {{ border-left-color: var(--vurgu) !important; background: var(--vurgu-zemin) !important; }}
+[class*="st-key-seans_"] button[kind="primary"] {{ background: var(--vurgu-zemin) !important;
+  border-color: var(--vurgu) !important; border-left: 3px solid var(--vurgu) !important; }}
+[class*="st-key-seans_"] button[kind="primary"] p strong {{ color: var(--vurgu); }}
+[class*="st-key-seans_"] {{ margin-bottom: -0.45rem; }}
+/* Başlat'tan önce hasta hatırlatması */
+.hasta-hatirlatma {{ background: var(--vurgu-zemin); color: var(--murekkep); border-radius: 10px;
+                     padding: 0.6rem 0.85rem; font-size: 0.95rem; }}
+.hasta-hatirlatma.uyari {{ background: var(--amber-zemin); color: var(--amber); }}
 </style>"""
 
 
@@ -143,8 +185,12 @@ def _gonyometre(aci, asagi, yukari, yukseklik=240):
     return "".join(p)
 
 
-def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hedef=0, hazirlik=None):
-    """Kameranın yanındaki büyük sayaç paneli (HTML)."""
+def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hedef=0, hazirlik=None,
+                yanlis_yon=False):
+    """Kameranın yanındaki büyük sayaç paneli (HTML).
+    Form uyarısı ya da yanlış yön varsa panelin çerçevesi amber olur (uzaktan da fark edilsin)."""
+    if yanlis_yon and hazirlik is None and aci is not None:
+        uyarilar = ["Sol yanınızı kameraya dönün", *uyarilar]
     hedef_html = f'<span class="hedef"> / {hedef}</span>' if hedef else ""
     ilerleme = ""
     if hedef:
@@ -163,8 +209,9 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
                 else '<div class="evre">Başlangıç konumundasınız.</div>')
 
     dk, sn = divmod(int(sure_s), 60)
+    uyari_var = hazirlik is None and aci is not None and bool(uyarilar)
     return "".join([
-        '<div class="panel">',
+        f'<div class="panel{" uyari-var" if uyari_var else ""}">',
         f'<div class="ust"><span>Tekrar</span><span>{dk}:{sn:02d}</span></div>',
         f'<div class="sayi">{tekrar}{hedef_html}</div>',
         ilerleme,
@@ -178,3 +225,117 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
         form,
         '</div>',
     ])
+
+
+# ---------------- Egzersiz kartları ve "nasıl durmalı" çizimleri ----------------
+# Kart başlığı, kısa açıklama
+KART_BILGI = {
+    "squat": ("Squat", "Diz açısı · çömelip kalkın"),
+    "curl": ("Biceps curl", "Dirsek açısı · kolu bükün"),
+    "omuz": ("Omuz kaldırma", "Omuz açısı · kolu kaldırın"),
+    "sinav": ("Şınav", "Dirsek açısı · gövde düz"),
+}
+
+# Yandan görünüm (kişi sola bakıyor = sol yanı kameraya dönük). 130x150'lik kutuda eklem konumları.
+# Her egzersiz: (başlangıç pozu, hareketin dibi), izlenen açının üç noktası, evre adları
+_AYAKTA = {"bas": (60, 18), "omuz": (60, 34), "dirsek": (60, 58), "bilek": (60, 82),
+           "kalca": (60, 80), "diz": (60, 110), "ayak": (60, 140)}
+POZLAR = {
+    "squat": (_AYAKTA,
+              {"bas": (48, 52), "omuz": (54, 66), "dirsek": (38, 72), "bilek": (22, 72),
+               "kalca": (78, 102), "diz": (48, 112), "ayak": (56, 140)},
+              ("kalca", "diz", "ayak"), ("Ayakta", "Çömelmiş")),
+    "curl": (_AYAKTA,
+             {**_AYAKTA, "bilek": (46, 38)},
+             ("omuz", "dirsek", "bilek"), ("Kol aşağıda", "Kol bükülü")),
+    "omuz": (_AYAKTA,
+             {**_AYAKTA, "dirsek": (36, 36), "bilek": (14, 38)},
+             ("kalca", "omuz", "dirsek"), ("Kol aşağıda", "Omuz hizasında")),
+    "sinav": ({"bas": (14, 84), "omuz": (28, 90), "dirsek": (28, 114), "bilek": (28, 140),
+               "kalca": (76, 115), "diz": (96, 125), "ayak": (116, 136)},
+              {"bas": (16, 116), "omuz": (30, 122), "dirsek": (46, 128), "bilek": (30, 140),
+               "kalca": (76, 131), "diz": (96, 134), "ayak": (116, 138)},
+              ("omuz", "dirsek", "bilek"), ("Kollar düz", "Göğüs aşağıda")),
+}
+_KEMIKLER = [("omuz", "dirsek"), ("dirsek", "bilek"), ("omuz", "kalca"), ("kalca", "diz"), ("diz", "ayak")]
+
+
+def _figur(noktalar, izlenen, dx=0):
+    """Tek bir çöp adam. İzlenen açının iki kolu vurgu renginde, eklemi mavi."""
+    def n(ad):
+        x, y = noktalar[ad]
+        return x + dx, y
+    vurgulu = {(izlenen[0], izlenen[1]), (izlenen[1], izlenen[2]),
+               (izlenen[1], izlenen[0]), (izlenen[2], izlenen[1])}
+    p = []
+    for a, b in _KEMIKLER:
+        (x1, y1), (x2, y2) = n(a), n(b)
+        stil = "stroke:var(--vurgu);stroke-width:5" if (a, b) in vurgulu else "stroke:var(--soluk);stroke-width:4"
+        p.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" style="{stil}" stroke-linecap="round"/>')
+    (ox, oy), (bx, by) = n("omuz"), n("bas")
+    p.append(f'<line x1="{ox}" y1="{oy}" x2="{bx}" y2="{by}" style="stroke:var(--soluk);stroke-width:4" stroke-linecap="round"/>')
+    p.append(f'<circle cx="{bx}" cy="{by}" r="8" style="fill:var(--soluk)"/>')
+    ex, ey = n(izlenen[1])
+    p.append(f'<circle cx="{ex}" cy="{ey}" r="5.5" style="fill:var(--su);stroke:var(--yuzey)" stroke-width="2"/>')
+    return "".join(p)
+
+
+def kart_simgesi(egzersiz, boyut=54):
+    """Kartlardaki küçük simge: hareketin dibindeki poz."""
+    _, dip, izlenen, _ = POZLAR[egzersiz]
+    return (f'<svg width="{boyut}" height="{boyut}" viewBox="0 0 130 150" aria-hidden="true">'
+            f'<line x1="4" y1="143" x2="126" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
+            f'{_figur(dip, izlenen)}</svg>')
+
+
+def nasil_durmali(egzersiz):
+    """Başlangıç ve hareketin dibi yan yana; kameranın göreceği yandan görüntü."""
+    bas, dip, izlenen, (ad1, ad2) = POZLAR[egzersiz]
+    svg = (f'<svg viewBox="0 0 300 172" width="100%" role="img" '
+           f'aria-label="{escape(KART_BILGI[egzersiz][0])}: {escape(ad1)} ve {escape(ad2)} pozları, yandan görünüm">'
+           f'<line x1="6" y1="143" x2="294" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
+           f'{_figur(bas, izlenen, dx=10)}'
+           f'<path d="M142 80 h18 m-6 -6 l6 6 l-6 6" fill="none" style="stroke:var(--soluk)" stroke-width="2.5" '
+           f'stroke-linecap="round" stroke-linejoin="round"/>'
+           f'{_figur(dip, izlenen, dx=160)}'
+           f'<text x="75" y="165" text-anchor="middle" font-size="13" style="fill:var(--soluk)">{escape(ad1)}</text>'
+           f'<text x="225" y="165" text-anchor="middle" font-size="13" style="fill:var(--soluk)">{escape(ad2)}</text>'
+           f'</svg>')
+    return (f'<div class="durus">{svg}<p>Kameranın göreceği görüntü: <b>sol yanınız</b> kameraya dönük. '
+            f'Mavi nokta ölçülen eklem.</p></div>')
+
+
+def aci_grafigi(sonuc, tema_tipi=None):
+    """Sonuç ekranındaki açı-zaman grafiği (Altair). PDF'teki grafikle aynı bilgi:
+    kesikli çizgiler eşikler, amber bantlar hatalı tekrarlar, üstteki sayılar tekrar numaraları."""
+    import altair as alt
+    import pandas as pd
+
+    r = PALET["koyu" if tema_tipi == "dark" else "acik"]
+    df = sonuc.kareler[["zaman_s", "aci"]]
+    x = alt.X("zaman_s:Q", title="Zaman (s)")
+    katmanlar = []
+
+    hatali = sonuc.tekrarlar[sonuc.tekrarlar["hatali"].astype(bool)]
+    if len(hatali):
+        katmanlar.append(alt.Chart(hatali).mark_rect(color=r["amber"], opacity=0.22).encode(
+            x="baslangic_s:Q", x2="bitis_s:Q",
+            tooltip=[alt.Tooltip("tekrar:Q", title="Hatalı tekrar"), alt.Tooltip("uyarilar:N", title="Uyarı")]))
+
+    esikler = pd.DataFrame({"esik": [sonuc.asagi_esik, sonuc.yukari_esik],
+                            "ad": [f"aşağı eşiği {sonuc.asagi_esik:.0f}°", f"yukarı eşiği {sonuc.yukari_esik:.0f}°"]})
+    katmanlar.append(alt.Chart(esikler).mark_rule(color=r["soluk"], strokeDash=[5, 4]).encode(
+        y="esik:Q", tooltip=alt.Tooltip("ad:N", title="Eşik")))
+
+    katmanlar.append(alt.Chart(df).mark_line(color=r["su"], strokeWidth=2.2).encode(
+        x=x, y=alt.Y("aci:Q", title="Açı (°)", scale=alt.Scale(domain=[0, 200], nice=False),
+                     axis=alt.Axis(values=[0, 45, 90, 135, 180])),
+        tooltip=[alt.Tooltip("zaman_s:Q", title="Zaman (s)", format=".1f"),
+                 alt.Tooltip("aci:Q", title="Açı (°)", format=".0f")]))
+
+    if len(sonuc.tekrarlar):
+        numaralar = sonuc.tekrarlar.assign(y=192)  # 180°'nin üstünde, eğriyle çakışmaz
+        katmanlar.append(alt.Chart(numaralar).mark_text(color=r["murekkep"], fontWeight="bold", fontSize=12).encode(
+            x="bitis_s:Q", y="y:Q", text="tekrar:Q"))
+
+    return alt.layer(*katmanlar).properties(height=300).configure_view(strokeWidth=0)

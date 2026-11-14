@@ -6,13 +6,17 @@ rapor (rapor.py) bu modülün döndürdüğü SeansSonucu nesnesini kullanır.
 import os
 import subprocess
 import tempfile
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import cv2
+import matplotlib
 import mediapipe as mp
+import numpy as np
 import pandas as pd
 from mediapipe.tasks.python import BaseOptions, vision
+from PIL import Image, ImageDraw, ImageFont
 
 from egzersiz import EGZERSIZLER, TekrarSayaci, iskelet_ciz, model_indir
 
@@ -20,11 +24,13 @@ EGZERSIZ_ADLARI = {
     "squat": "Squat (çömelme)",
     "curl": "Biceps curl (dirsek bükme)",
     "omuz": "Yana omuz kaldırma",
+    "sinav": "Şınav",
 }
 IZLENEN_ACI = {
     "squat": "Diz açısı (kalça-diz-ayak bileği)",
     "curl": "Dirsek açısı (omuz-dirsek-bilek)",
     "omuz": "180 - omuz açısı (kalça-omuz-dirsek)",
+    "sinav": "Dirsek açısı (omuz-dirsek-bilek)",
 }
 # Ekrana basılan ASCII uyarıları raporda Türkçe karakterli göstermek için
 UYARI_METNI = {
@@ -32,7 +38,17 @@ UYARI_METNI = {
     "Dirsegini govdene yakin tut": "Dirseğini gövdene yakın tut",
     "Kolunu omuz hizasindan fazla kaldirma": "Kolunu omuz hizasından fazla kaldırma",
     "Kolunu duz tut": "Kolunu düz tut",
+    "Vucudunu duz tut": "Vücudunu düz tut",
 }
+# Sesli uyarılar: her uyarı metni için sesler/ klasöründeki konuşma kaydı.
+# Dosya adı, ASCII uyarı metninin küçük harfli, alt çizgili hali (ör. "Kolunu duz tut" -> kolunu_duz_tut.wav).
+# Yeni bir uyarı eklerseniz aynı adla bir WAV kaydı da ekleyin; kayıt yoksa sistem bip sesi çalar.
+SES_KLASORU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sesler")
+
+
+def uyari_ses_dosyasi(ascii_metin):
+    yol = os.path.join(SES_KLASORU, ascii_metin.lower().replace(" ", "_") + ".wav")
+    return yol if os.path.exists(yol) else None
 
 
 @dataclass
@@ -47,6 +63,11 @@ class SeansSonucu:
     tekrarlar: pd.DataFrame        # tekrar, baslangic_s, bitis_s, sure_s, min_aci, max_aci, hareket_araligi, hatali, uyarilar
     uyari_sayilari: Counter = field(default_factory=Counter)
     islenmis_video: str | None = None
+    yanlis_yon_kare: int = 0       # kişinin sağ yanını kameraya döndüğü kare sayısı
+
+    @property
+    def yanlis_yon_orani(self):
+        return self.yanlis_yon_kare / self.poz_bulunan_kare * 100 if self.poz_bulunan_kare else 0.0
 
     @property
     def toplam_tekrar(self):
@@ -88,14 +109,42 @@ def _tarayici_icin_donustur(girdi, cikti, giris_fps=None):
         return girdi
 
 
-BEYAZ, AMBER = (255, 255, 255), (31, 121, 183)  # BGR; arayüzdeki amber ile aynı
+BEYAZ, AMBER = (255, 255, 255), (74, 176, 242)  # BGR; arayüzdeki (koyu tema) amber ile aynı
+KOYU = (36, 28, 23)  # BGR; koyu lacivert-gri kenar
+FONT_DOSYASI = os.path.join(matplotlib.get_data_path(), "fonts", "ttf", "DejaVuSans-Bold.ttf")
 
 
-def _yaz(kare, metin, satir, olcek, renk=BEYAZ):
-    """Videonun üstüne koyu kenarlı, okunaklı yazı."""
-    y = 36 + satir * 34
-    cv2.putText(kare, metin, (14, y), cv2.FONT_HERSHEY_DUPLEX, olcek, (30, 42, 43), 5, cv2.LINE_AA)
-    cv2.putText(kare, metin, (14, y), cv2.FONT_HERSHEY_DUPLEX, olcek, renk, 2, cv2.LINE_AA)
+@lru_cache(maxsize=8)
+def _font(boy):
+    return ImageFont.truetype(FONT_DOSYASI, boy)
+
+
+def _yazilar(kare, satirlar):
+    """Videonun sol üstüne koyu kenarlı, Türkçe karakterli yazılar.
+    satirlar: [(metin, ölçek, BGR renk), ...]. OpenCV Türkçe karakter yazamadığı için Pillow kullanılır;
+    hız için yalnızca yazıların olduğu şerit dönüştürülür."""
+    if not satirlar:
+        return
+    h, w = kare.shape[:2]
+    taban = max(16, int(h * 0.042))           # yazı boyu görüntü yüksekliğine göre
+    yukseklik = min(h, int(14 + sum(taban * o * 1.4 for _, o, _ in satirlar) + taban * 0.4))
+    serit = Image.fromarray(cv2.cvtColor(kare[:yukseklik], cv2.COLOR_BGR2RGB))
+    ciz = ImageDraw.Draw(serit)
+    y = 12
+    for metin, olcek, renk in satirlar:
+        boy = int(taban * olcek)
+        ciz.text((14, y), metin, font=_font(boy), fill=renk[::-1],
+                 stroke_width=max(2, boy // 9), stroke_fill=KOYU[::-1])
+        y += int(boy * 1.4)
+    kare[:yukseklik] = cv2.cvtColor(np.asarray(serit), cv2.COLOR_RGB2BGR)
+
+
+# Yanlış yön tespiti: MediaPipe her noktaya bir derinlik (z) verir; küçük z = kameraya yakın.
+# Kurallar sol taraf noktalarını kullandığından sağ taraf belirgin şekilde yakınsa kişi ters dönmüştür.
+SOL_NOKTALAR, SAG_NOKTALAR = (11, 23, 25), (12, 24, 26)  # omuz, kalça, diz
+YON_ESIGI = 0.10
+YANLIS_YON_UYARISI = "Sol yanınızı kameraya dönün"
+YANLIS_YON_ASCII = "Sol yaninizi kameraya donun"  # ses dosyası adı için
 
 
 SUTUNLAR = ["tekrar", "baslangic_s", "bitis_s", "sure_s", "min_aci", "max_aci",
@@ -138,7 +187,11 @@ class Seans:
         self._son_ms = -1
         self.son_aci = None
         self.son_uyarilar = []
+        self.son_ascii_uyarilar = []
         self.poz_var = False
+        self.yanlis_yon = False            # son karelerin çoğunda sağ taraf kameraya dönükse True
+        self._yon_gecmisi = deque(maxlen=15)
+        self.yanlis_yon_kare = 0
         # o anki tekrarın verileri
         self._t_bas, self._t_min, self._t_max, self._t_uyari = 0.0, None, None, set()
 
@@ -152,18 +205,29 @@ class Seans:
         sonuc = self.landmarker.detect_for_video(goruntu, zaman_ms)
         self.kare_no += 1
         self.son_uyarilar = []
+        self.son_ascii_uyarilar = []
         self.poz_var = bool(sonuc.pose_landmarks)
 
         if sonuc.pose_landmarks:
             self.bulunan += 1
             sayac = self.sayac
             h, w = kare.shape[:2]
-            p = [(lm.x * w, lm.y * h) for lm in sonuc.pose_landmarks[0]]
+            noktalar = sonuc.pose_landmarks[0]
+            p = [(lm.x * w, lm.y * h) for lm in noktalar]
+
+            # Yön kontrolü: sol taraf sağ taraftan belirgin şekilde uzaksa kişi ters dönmüştür
+            sol_z = sum(noktalar[i].z for i in SOL_NOKTALAR) / len(SOL_NOKTALAR)
+            sag_z = sum(noktalar[i].z for i in SAG_NOKTALAR) / len(SAG_NOKTALAR)
+            self._yon_gecmisi.append(sol_z - sag_z > YON_ESIGI)
+            self.yanlis_yon = sum(self._yon_gecmisi) > len(self._yon_gecmisi) / 2
+            self.yanlis_yon_kare += self.yanlis_yon
+
             aci, uyarilar = self.analiz(p)
             onceki, onceki_hatali = sayac.sayi, sayac.hatali
             aci = sayac.guncelle(aci, form_hatasi=bool(uyarilar))
             self.son_aci = aci
             self.son_uyarilar = [UYARI_METNI.get(u, u) for u in uyarilar]
+            self.son_ascii_uyarilar = list(uyarilar)  # ses dosyalarını bulmak için
 
             self._t_min = aci if self._t_min is None else min(self._t_min, aci)
             self._t_max = aci if self._t_max is None else max(self._t_max, aci)
@@ -189,12 +253,15 @@ class Seans:
                                   "durum": sayac.durum, "uyari": "; ".join(self.son_uyarilar)})
 
             iskelet_ciz(kare, p, self.baglantilar)
-            _yaz(kare, f"Tekrar {sayac.sayi}   Hatali {sayac.hatali}", 0, 1.0)
-            _yaz(kare, f"Aci {aci:.0f}", 1, 0.8)
-            for i, u in enumerate(uyarilar):
-                _yaz(kare, u, 2 + i, 0.8, AMBER)
+            yazilar = [(f"Tekrar {sayac.sayi}    Hatalı {sayac.hatali}", 1.0, BEYAZ),
+                       (f"Açı {aci:.0f}°", 0.8, BEYAZ)]
+            if self.yanlis_yon:
+                yazilar.append((YANLIS_YON_UYARISI, 0.8, AMBER))
+            yazilar += [(u, 0.8, AMBER) for u in self.son_uyarilar]
+            _yazilar(kare, yazilar)
         else:
-            _yaz(kare, "Kisi gorunmuyor", 0, 0.9, AMBER)
+            self.yanlis_yon = False
+            _yazilar(kare, [("Kişi görünmüyor", 0.9, AMBER)])
 
         if self.yazici is None:
             h, w = kare.shape[:2]
@@ -223,6 +290,7 @@ class Seans:
             kareler=pd.DataFrame(self.satirlar, columns=["zaman_s", "aci", "durum", "uyari"]),
             tekrarlar=pd.DataFrame(self.tekrarlar, columns=SUTUNLAR),
             uyari_sayilari=self.uyari_sayilari, islenmis_video=video,
+            yanlis_yon_kare=self.yanlis_yon_kare,
         )
 
 

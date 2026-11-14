@@ -87,12 +87,22 @@ def omuz_kaldirma_analiz(p):
     return omuz, uyarilar
 
 
+def sinav_analiz(p):
+    dirsek = aci_hesapla(p[11], p[13], p[15])   # omuz-dirsek-bilek
+    vucut = aci_hesapla(p[11], p[23], p[27])    # omuz-kalça-ayak bileği
+    uyarilar = []
+    if vucut < 150:
+        uyarilar.append("Vucudunu duz tut")
+    return dirsek, uyarilar
+
+
 # analiz fonksiyonu, aşağı eşiği, yukarı eşiği
 EGZERSIZLER = {
     "squat": (squat_analiz, 90, 160),
     "curl": (curl_analiz, 50, 150),
     # omuz kaldırmada "aşağı" = kol yukarıda (açı büyük); açıyı ters çeviriyoruz
     "omuz": (lambda p: (lambda a, u: (180 - a, u))(*omuz_kaldirma_analiz(p)), 100, 150),
+    "sinav": (sinav_analiz, 90, 160),
 }
 
 
