@@ -115,9 +115,21 @@ h3 {{ font-weight: 600; }}
 /* Egzersiz kartları: st.container(key="kart_...") -> .st-key-kart_... */
 [class*="st-key-kart_"] {{ border-radius: 16px; transition: border-color .15s, background .15s; }}
 [class*="st-key-kart_sec_"] {{ border: 2px solid var(--vurgu) !important; background: var(--vurgu-zemin); }}
+/* Kartlar sütunun tüm yüksekliğini kaplasın; "Seç" düğmeleri aynı hizada, alta yaslı dursun */
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has([class*="st-key-kart_"]),
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-kart_"]) {{ height: 100%; }}
+[class*="st-key-kart_"] {{ height: 100%; justify-content: space-between; }}
 .kart {{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 7.6rem; }}
 .kart svg {{ flex: none; }}
-.kart b {{ display: block; font-size: 1.08rem; color: var(--murekkep); white-space: nowrap; }}
+.kart b {{ display: block; font-size: 1.08rem; line-height: 1.25; color: var(--murekkep); overflow-wrap: break-word; }}
+/* Dar ekranda 5 kart yan yana sığsın: iç boşluk ve yazı biraz küçülür */
+@media (max-width: 1200px) {{
+  [class*="st-key-kart_"] {{ padding: 0.6rem !important; }}
+  .kart b {{ font-size: 0.95rem; }}
+  .kart span {{ font-size: 0.8rem; }}
+  [class*="st-key-kart_"] button {{ padding: 0.45rem 0.3rem; min-width: 0; white-space: nowrap; }}
+  [class*="st-key-kart_"] button [data-testid="stIconMaterial"] {{ display: none; }}  /* "Seçili" sığsın */
+}}
 .kart span {{ display: block; color: var(--soluk); font-size: 0.88rem; line-height: 1.35; margin-top: 0.15rem; }}
 .bolum-baslik {{ color: var(--soluk); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.06em;
                  text-transform: uppercase; margin: 0 0 0.5rem; }}
@@ -185,11 +197,36 @@ def _gonyometre(aci, asagi, yukari, yukseklik=240):
     return "".join(p)
 
 
+# Canlı paneldeki evre cümlesi: (hareketin dibinde / "aşağı" durumu, başlangıç konumunda)
+EVRE_METNI = {
+    "squat": ("En alttasınız, şimdi kalkın.", "Ayaktasınız, çömelmeye hazırsınız."),
+    "curl": ("Kolunuz bükülü, şimdi indirin.", "Kolunuz aşağıda, bükmeye hazırsınız."),
+    "omuz": ("Kolunuz omuz hizasında, şimdi indirin.", "Kolunuz aşağıda, yana kaldırın."),
+    "sinav": ("Göğsünüz aşağıda, şimdi itin.", "Kollarınız düz, göğsünüzü indirin."),
+    "kopru": ("Kalçanız yukarıda, şimdi indirin.", "Sırtüstü konumdasınız, kalçanızı kaldırın."),
+}
+EVRE_VARSAYILAN = ("Hareketin dibindesiniz, şimdi geri dönün.", "Başlangıç konumundasınız.")
+
+# Kurulum talimatının ilk iki adımı: ayakta yapılan ve yerde (yatarak) yapılan egzersizler
+YERDE = {"sinav", "kopru"}
+KURULUM_ADIMLARI = {
+    "ayakta": ("Kamerayı masaya ya da rafa, bel hizasında sabitleyin; <b>sol ya da sağ yanınız</b> kameraya dönük olsun.",
+               "Baştan ayağa kadraja girecek kadar uzaklaşın, genelde 2–3 metre."),
+    "yerde": ("Kamerayı <b>yere yakın</b> bir yere sabitleyin; yattığınızda <b>sol ya da sağ yanınız</b> kameraya dönük olsun.",
+              "Yattığınızda başınızdan ayağınıza tüm vücudunuz kadraja girsin, genelde 2–3 metre."),
+}
+
+
+def kurulum_adimlari(egzersiz):
+    return KURULUM_ADIMLARI["yerde" if egzersiz in YERDE else "ayakta"]
+
+
 def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hedef=0, hazirlik=None,
-                taraf=None):
+                taraf=None, egzersiz=None):
     """Kameranın yanındaki büyük sayaç paneli (HTML).
     Form uyarısı varsa panelin çerçevesi amber olur (uzaktan da fark edilsin).
-    taraf: ölçülen yan ("sol" / "sag"), panelde gösterilir."""
+    taraf: ölçülen yan ("sol" / "sag"), panelde gösterilir.
+    egzersiz: evre cümlesini egzersize göre seçmek için."""
     hedef_html = f'<span class="hedef"> / {hedef}</span>' if hedef else ""
     ilerleme = ""
     if hedef:
@@ -200,12 +237,12 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
     if hazirlik is not None:
         form = f'<div class="form bekle">Yerinize geçin, {hazirlik} sn sonra sayım başlıyor.</div>'
     elif aci is None:
-        form = '<div class="form bekle">Sizi göremiyorum. Baştan ayağa kadraja girin.</div>'
+        form = '<div class="form bekle">Sizi göremiyorum. Tüm vücudunuz kadraja girsin.</div>'
     else:
         form = (f'<div class="form uyari">{escape(" · ".join(uyarilar))}</div>' if uyarilar
                 else '<div class="form iyi">Form iyi görünüyor</div>')
-        evre = ('<div class="evre">Hareketin dibindesiniz, şimdi geri dönün.</div>' if durum == "asagi"
-                else '<div class="evre">Başlangıç konumundasınız.</div>')
+        dip, baslangic = EVRE_METNI.get(egzersiz, EVRE_VARSAYILAN)
+        evre = f'<div class="evre">{dip if durum == "asagi" else baslangic}</div>'
 
     dk, sn = divmod(int(sure_s), 60)
     uyari_var = hazirlik is None and aci is not None and bool(uyarilar)

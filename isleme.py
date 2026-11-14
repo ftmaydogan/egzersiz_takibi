@@ -141,7 +141,7 @@ def _yazilar(kare, satirlar):
     if not satirlar:
         return
     h, w = kare.shape[:2]
-    taban = max(16, int(h * 0.042))           # yazı boyu görüntü yüksekliğine göre
+    taban = max(16, int(min(h, w) * 0.042))   # yazı boyu kısa kenara göre (dikey videoda dev olmasın)
     yukseklik = min(h, int(14 + sum(taban * o * 1.4 for _, o, _ in satirlar) + taban * 0.4))
     serit = Image.fromarray(cv2.cvtColor(kare[:yukseklik], cv2.COLOR_BGR2RGB))
     ciz = ImageDraw.Draw(serit)

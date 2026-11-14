@@ -24,7 +24,8 @@ from isleme import EGZERSIZ_ADLARI, IZLENEN_ACI, Seans, uyari_ses_dosyasi, video
 from rapor import csv_raporu, degerlendirme_metni, kare_csv, pdf_raporu
 from html import escape
 
-from stil import KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, nasil_durmali, ust_bant
+from stil import (KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali,
+                  ust_bant)
 
 st.set_page_config(page_title="Egzersiz Takibi", page_icon="🦵", layout="wide")
 st.markdown(css(st.context.theme.type), unsafe_allow_html=True)
@@ -291,10 +292,9 @@ else:
                 kutu = st.container(border=True)
                 metin, cizim = kutu.columns([3, 2], gap="medium", vertical_alignment="center")
                 cizim.markdown(nasil_durmali(egzersiz), unsafe_allow_html=True)
+                adim1, adim2 = kurulum_adimlari(egzersiz)
                 metin.markdown(
-                    '<ol class="adimlar">'
-                    '<li>Kamerayı masaya ya da yere sabitleyin; <b>sol ya da sağ yanınız</b> kameraya dönük olsun.</li>'
-                    '<li>Baştan ayağa kadraja girecek kadar uzaklaşın, genelde 2–3 metre.</li>'
+                    f'<ol class="adimlar"><li>{adim1}</li><li>{adim2}</li>'
                     "<li><b>Başlat</b>'a basın, geri sayım bitince egzersize başlayın.</li>"
                     "<li>Bitirince <b>Durdur ve raporla</b>'ya basın.</li></ol>", unsafe_allow_html=True)
                 c = kutu.columns([1, 1, 1, 1])
@@ -381,7 +381,7 @@ else:
                         panel_alani.markdown(canli_panel(
                             seans.sayac.sayi, seans.sayac.hatali, seans.son_aci if seans.poz_var else None,
                             asagi, yukari, seans.sayac.durum, seans.son_uyarilar, zaman, ayar["hedef"],
-                            taraf=seans.taraf),
+                            taraf=seans.taraf, egzersiz=seans.egzersiz),
                             unsafe_allow_html=True)
                         if ayar.get("ses"):
                             # Öncelik: tekrar bipi > form uyarısı (her tekrarda bir kez)
