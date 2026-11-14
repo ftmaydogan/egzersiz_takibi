@@ -56,7 +56,8 @@ class TekrarSayaci:
 
 
 # Her egzersiz: hangi açı izlenir, eşikler, form kuralları.
-# Noktalar MediaPipe indeksleri (sol taraf): 11 omuz, 13 dirsek, 15 bilek,
+# Noktalar MediaPipe indeksleri (sol taraf; sağ yan kameraya dönükse isleme.py sağ noktaları
+# bu indekslere taşır): 11 omuz, 13 dirsek, 15 bilek,
 # 23 kalça, 25 diz, 27 ayak bileği.
 def squat_analiz(p):
     diz = aci_hesapla(p[23], p[25], p[27])

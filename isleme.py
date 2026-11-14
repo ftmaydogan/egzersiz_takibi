@@ -66,11 +66,23 @@ class SeansSonucu:
     tekrarlar: pd.DataFrame        # tekrar, baslangic_s, bitis_s, sure_s, min_aci, max_aci, hareket_araligi, hatali, uyarilar
     uyari_sayilari: Counter = field(default_factory=Counter)
     islenmis_video: str | None = None
-    yanlis_yon_kare: int = 0       # kişinin sağ yanını kameraya döndüğü kare sayısı
+    sag_yan_kare: int = 0          # sağ yan kameraya dönükken ölçülen kare sayısı
 
     @property
-    def yanlis_yon_orani(self):
-        return self.yanlis_yon_kare / self.poz_bulunan_kare * 100 if self.poz_bulunan_kare else 0.0
+    def sag_yan_orani(self):
+        return self.sag_yan_kare / self.poz_bulunan_kare * 100 if self.poz_bulunan_kare else 0.0
+
+    @property
+    def taraf_metni(self):
+        """Rapor ve sonuç ekranı için ölçülen taraf özeti."""
+        if not self.poz_bulunan_kare:
+            return "-"
+        sag = self.sag_yan_orani
+        if sag >= 95:
+            return "Sağ yan"
+        if sag <= 5:
+            return "Sol yan"
+        return f"Sol yan %{100 - sag:.0f}, sağ yan %{sag:.0f}"
 
     @property
     def toplam_tekrar(self):
@@ -142,12 +154,24 @@ def _yazilar(kare, satirlar):
     kare[:yukseklik] = cv2.cvtColor(np.asarray(serit), cv2.COLOR_RGB2BGR)
 
 
-# Yanlış yön tespiti: MediaPipe her noktaya bir derinlik (z) verir; küçük z = kameraya yakın.
-# Kurallar sol taraf noktalarını kullandığından sağ taraf belirgin şekilde yakınsa kişi ters dönmüştür.
+# Taraf seçimi: MediaPipe her noktaya bir derinlik (z) verir; küçük z = kameraya yakın.
+# Kameraya hangi yan dönükse o yanın noktaları ölçülür. Kurallar sol taraf indekslerini kullandığından
+# sağ yan dönükse sol ve sağ noktaların yeri değiştirilir (kurallar aynen çalışır).
 SOL_NOKTALAR, SAG_NOKTALAR = (11, 23, 25), (12, 24, 26)  # omuz, kalça, diz
-YON_ESIGI = 0.10
-YANLIS_YON_UYARISI = "Sol yanınızı kameraya dönün"
-YANLIS_YON_ASCII = "Sol yaninizi kameraya donun"  # ses dosyası adı için
+YON_ESIGI = 0.10  # iki yan arasındaki fark bundan küçükse karar değişmez
+# MediaPipe sol-sağ nokta çiftleri: omuz, dirsek, bilek, kalça, diz, ayak bileği
+SOL_SAG_CIFTLERI = [(11, 12), (13, 14), (15, 16), (23, 24), (25, 26), (27, 28)]
+
+
+TARAF_ADI = {"sol": "Sol", "sag": "Sağ"}
+
+
+def sag_yani_sola_cevir(p):
+    """Sağ yan kameraya dönükken sağ taraf noktalarını sol taraf indekslerine koyar."""
+    p = list(p)
+    for sol, sag in SOL_SAG_CIFTLERI:
+        p[sol], p[sag] = p[sag], p[sol]
+    return p
 
 
 SUTUNLAR = ["tekrar", "baslangic_s", "bitis_s", "sure_s", "min_aci", "max_aci",
@@ -192,9 +216,9 @@ class Seans:
         self.son_uyarilar = []
         self.son_ascii_uyarilar = []
         self.poz_var = False
-        self.yanlis_yon = False            # son karelerin çoğunda sağ taraf kameraya dönükse True
+        self.taraf = "sol"                 # ölçülen yan: "sol" ya da "sag" (kameraya dönük olan)
         self._yon_gecmisi = deque(maxlen=15)
-        self.yanlis_yon_kare = 0
+        self.sag_yan_kare = 0
         # o anki tekrarın verileri
         self._t_bas, self._t_min, self._t_max, self._t_uyari = 0.0, None, None, set()
 
@@ -218,14 +242,16 @@ class Seans:
             noktalar = sonuc.pose_landmarks[0]
             p = [(lm.x * w, lm.y * h) for lm in noktalar]
 
-            # Yön kontrolü: sol taraf sağ taraftan belirgin şekilde uzaksa kişi ters dönmüştür
+            # Taraf seçimi: hangi yan belirgin şekilde yakınsa o oy alır; son karelerin çoğunluğu karar verir
             sol_z = sum(noktalar[i].z for i in SOL_NOKTALAR) / len(SOL_NOKTALAR)
             sag_z = sum(noktalar[i].z for i in SAG_NOKTALAR) / len(SAG_NOKTALAR)
-            self._yon_gecmisi.append(sol_z - sag_z > YON_ESIGI)
-            self.yanlis_yon = sum(self._yon_gecmisi) > len(self._yon_gecmisi) / 2
-            self.yanlis_yon_kare += self.yanlis_yon
+            if abs(sol_z - sag_z) > YON_ESIGI:
+                self._yon_gecmisi.append(sag_z < sol_z)  # True: sağ yan yakın
+            if self._yon_gecmisi:
+                self.taraf = "sag" if sum(self._yon_gecmisi) > len(self._yon_gecmisi) / 2 else "sol"
+            self.sag_yan_kare += self.taraf == "sag"
 
-            aci, uyarilar = self.analiz(p)
+            aci, uyarilar = self.analiz(sag_yani_sola_cevir(p) if self.taraf == "sag" else p)
             onceki, onceki_hatali = sayac.sayi, sayac.hatali
             aci = sayac.guncelle(aci, form_hatasi=bool(uyarilar))
             self.son_aci = aci
@@ -257,13 +283,10 @@ class Seans:
 
             iskelet_ciz(kare, p, self.baglantilar)
             yazilar = [(f"Tekrar {sayac.sayi}    Hatalı {sayac.hatali}", 1.0, BEYAZ),
-                       (f"Açı {aci:.0f}°", 0.8, BEYAZ)]
-            if self.yanlis_yon:
-                yazilar.append((YANLIS_YON_UYARISI, 0.8, AMBER))
+                       (f"Açı {aci:.0f}°    {TARAF_ADI[self.taraf]} yan", 0.8, BEYAZ)]
             yazilar += [(u, 0.8, AMBER) for u in self.son_uyarilar]
             _yazilar(kare, yazilar)
         else:
-            self.yanlis_yon = False
             _yazilar(kare, [("Kişi görünmüyor", 0.9, AMBER)])
 
         if self.yazici is None:
@@ -293,7 +316,7 @@ class Seans:
             kareler=pd.DataFrame(self.satirlar, columns=["zaman_s", "aci", "durum", "uyari"]),
             tekrarlar=pd.DataFrame(self.tekrarlar, columns=SUTUNLAR),
             uyari_sayilari=self.uyari_sayilari, islenmis_video=video,
-            yanlis_yon_kare=self.yanlis_yon_kare,
+            sag_yan_kare=self.sag_yan_kare,
         )
 
 

@@ -20,8 +20,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from egzersiz import EGZERSIZLER, MODEL_DOSYASI, MODEL_URL
-from isleme import (EGZERSIZ_ADLARI, IZLENEN_ACI, YANLIS_YON_ASCII, Seans, uyari_ses_dosyasi,
-                    videoyu_isle)
+from isleme import EGZERSIZ_ADLARI, IZLENEN_ACI, Seans, uyari_ses_dosyasi, videoyu_isle
 from rapor import csv_raporu, degerlendirme_metni, kare_csv, pdf_raporu
 from html import escape
 
@@ -294,7 +293,7 @@ else:
                 cizim.markdown(nasil_durmali(egzersiz), unsafe_allow_html=True)
                 metin.markdown(
                     '<ol class="adimlar">'
-                    '<li>Kamerayı masaya ya da yere sabitleyin; <b>sol yanınız</b> kameraya dönük olsun.</li>'
+                    '<li>Kamerayı masaya ya da yere sabitleyin; <b>sol ya da sağ yanınız</b> kameraya dönük olsun.</li>'
                     '<li>Baştan ayağa kadraja girecek kadar uzaklaşın, genelde 2–3 metre.</li>'
                     "<li><b>Başlat</b>'a basın, geri sayım bitince egzersize başlayın.</li>"
                     "<li>Bitirince <b>Durdur ve raporla</b>'ya basın.</li></ol>", unsafe_allow_html=True)
@@ -382,10 +381,10 @@ else:
                         panel_alani.markdown(canli_panel(
                             seans.sayac.sayi, seans.sayac.hatali, seans.son_aci if seans.poz_var else None,
                             asagi, yukari, seans.sayac.durum, seans.son_uyarilar, zaman, ayar["hedef"],
-                            yanlis_yon=seans.yanlis_yon),
+                            taraf=seans.taraf),
                             unsafe_allow_html=True)
                         if ayar.get("ses"):
-                            # Öncelik: tekrar bipi > form uyarısı (her tekrarda bir kez) > yön uyarısı (8 sn'de bir)
+                            # Öncelik: tekrar bipi > form uyarısı (her tekrarda bir kez)
                             sesli_uyari = None
                             if seans.sayac.sayi > onceki_sayi:  # tekrar tamamlandı
                                 ses_sayaci += 1
@@ -395,8 +394,6 @@ else:
                             elif seans.son_ascii_uyarilar and not uyari_sesi_caldi and zaman - son_konusma > 2.5:
                                 sesli_uyari = seans.son_ascii_uyarilar[0]
                                 uyari_sesi_caldi = True
-                            elif seans.yanlis_yon and zaman - son_konusma > 8:
-                                sesli_uyari = YANLIS_YON_ASCII
                             if sesli_uyari:
                                 ses_sayaci += 1
                                 yol = uyari_ses_dosyasi(sesli_uyari)  # kayıt yoksa kısa uyarı bipi
@@ -418,7 +415,7 @@ else:
         yukleme, cizim = st.columns([3, 2], gap="medium", vertical_alignment="center")
         with yukleme:
             yuklenen = st.file_uploader("Video yükle", type=["mp4", "mov", "avi", "mkv", "webm"])
-            st.caption("İpucu: Kişi kadrajda baştan ayağa görünmeli ve kameraya **yandan (sol taraf)** dönük olmalı.")
+            st.caption("İpucu: Kişi kadrajda baştan ayağa görünmeli ve kameraya **yandan** (sol ya da sağ yanı) dönük olmalı.")
         cizim.markdown(nasil_durmali(egzersiz), unsafe_allow_html=True)
 
         if yuklenen:
@@ -467,9 +464,8 @@ if kayit and not durum.canli and durum.sayfa == "seans":
     if sonuc.tespit_orani < 80:
         st.warning("Poz karelerin önemli bir kısmında bulunamadı; sonuçlar eksik olabilir. "
                    "Işığı, kamera açısını ve kadrajı kontrol edin.")
-    if getattr(sonuc, "yanlis_yon_orani", 0) > 20:
-        st.warning(f"Karelerin %{sonuc.yanlis_yon_orani:.0f}'inde sağ yanınız kameraya dönüktü. "
-                   "Sistem sol taraf noktalarını kullandığı için sayım ve form kontrolü yanlış olabilir.")
+    if hasattr(sonuc, "taraf_metni"):
+        st.caption(f"Ölçülen taraf: {sonuc.taraf_metni}")
     st.markdown(f'<div class="not-kutu">{escape(degerlendirme_metni(sonuc))}</div>', unsafe_allow_html=True)
 
     sol, sag = st.columns([1, 1])

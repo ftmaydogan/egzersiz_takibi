@@ -186,11 +186,10 @@ def _gonyometre(aci, asagi, yukari, yukseklik=240):
 
 
 def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hedef=0, hazirlik=None,
-                yanlis_yon=False):
+                taraf=None):
     """Kameranın yanındaki büyük sayaç paneli (HTML).
-    Form uyarısı ya da yanlış yön varsa panelin çerçevesi amber olur (uzaktan da fark edilsin)."""
-    if yanlis_yon and hazirlik is None and aci is not None:
-        uyarilar = ["Sol yanınızı kameraya dönün", *uyarilar]
+    Form uyarısı varsa panelin çerçevesi amber olur (uzaktan da fark edilsin).
+    taraf: ölçülen yan ("sol" / "sag"), panelde gösterilir."""
     hedef_html = f'<span class="hedef"> / {hedef}</span>' if hedef else ""
     ilerleme = ""
     if hedef:
@@ -218,6 +217,8 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
         '<div class="govde"><div class="bilgi">',
         f'<div class="satir"><span>Hatalı tekrar</span><b>{hatali}</b></div>',
         f'<div class="satir"><span>Doğru tekrar</span><b>{tekrar - hatali}</b></div>',
+        (f'<div class="satir"><span>Ölçülen taraf</span><b>{"Sağ" if taraf == "sag" else "Sol"} yan</b></div>'
+         if taraf and aci is not None and hazirlik is None else ""),
         evre,
         '</div>',
         _gonyometre(aci, asagi, yukari),
@@ -237,7 +238,7 @@ KART_BILGI = {
     "kopru": ("Köprü", "Kalça açısı · kalçayı kaldırın"),
 }
 
-# Yandan görünüm (kişi sola bakıyor = sol yanı kameraya dönük). 130x150'lik kutuda eklem konumları.
+# Yandan görünüm (kişi sola bakıyor; sistem sol ve sağ yanı da ölçer). 130x150'lik kutuda eklem konumları.
 # Her egzersiz: (başlangıç pozu, hareketin dibi), izlenen açının üç noktası, evre adları
 _AYAKTA = {"bas": (60, 18), "omuz": (60, 34), "dirsek": (60, 58), "bilek": (60, 82),
            "kalca": (60, 80), "diz": (60, 110), "ayak": (60, 140)}
@@ -307,7 +308,7 @@ def nasil_durmali(egzersiz):
            f'<text x="75" y="165" text-anchor="middle" font-size="13" style="fill:var(--soluk)">{escape(ad1)}</text>'
            f'<text x="225" y="165" text-anchor="middle" font-size="13" style="fill:var(--soluk)">{escape(ad2)}</text>'
            f'</svg>')
-    return (f'<div class="durus">{svg}<p>Kameranın göreceği görüntü: <b>sol yanınız</b> kameraya dönük. '
+    return (f'<div class="durus">{svg}<p>Kameranın göreceği görüntü: yandan; <b>sol ya da sağ yanınız</b> kameraya dönük olabilir. '
             f'Mavi nokta ölçülen eklem.</p></div>')
 
 

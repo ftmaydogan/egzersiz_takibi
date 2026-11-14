@@ -59,7 +59,8 @@ Eşikler arayüzde kenar çubuğundan değiştirilebilir (hareket kısıtlılı�
 
 ## Çekim önerileri
 
-- Kişi kameraya **yandan (sol tarafı görünecek şekilde)** dönük olmalı; kurallar sol taraf noktalarını kullanır.
+- Kişi kameraya **yandan** dönük olmalı. Sol ya da sağ yan fark etmez: sistem kameraya yakın olan yanı
+  otomatik seçer (MediaPipe derinlik bilgisiyle) ve o yanın noktalarını ölçer. Ölçülen taraf rapora yazılır.
 - Köprü için kişi sırtüstü yatar, dizler bükülü; kamerayı yer seviyesine yakın, yandan yerleştirin.
 - Baştan ayağa kadrajda, iyi aydınlatılmış, sabit kamera.
 - Rapordaki "poz tespit oranı" %80'in altındaysa sonuçlar güvenilir değildir.
