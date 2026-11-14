@@ -96,6 +96,15 @@ def sinav_analiz(p):
     return dirsek, uyarilar
 
 
+def kopru_analiz(p):
+    kalca = aci_hesapla(p[11], p[23], p[25])    # omuz-kalça-diz
+    diz = aci_hesapla(p[23], p[25], p[27])      # kalça-diz-ayak bileği
+    uyarilar = []
+    if diz > 120:
+        uyarilar.append("Ayaklarini kalcana yaklastir")
+    return kalca, uyarilar
+
+
 # analiz fonksiyonu, aşağı eşiği, yukarı eşiği
 EGZERSIZLER = {
     "squat": (squat_analiz, 90, 160),
@@ -103,6 +112,8 @@ EGZERSIZLER = {
     # omuz kaldırmada "aşağı" = kol yukarıda (açı büyük); açıyı ters çeviriyoruz
     "omuz": (lambda p: (lambda a, u: (180 - a, u))(*omuz_kaldirma_analiz(p)), 100, 150),
     "sinav": (sinav_analiz, 90, 160),
+    # köprüde "aşağı" = kalça yukarıda (açı büyük); omuz kaldırmadaki gibi açıyı ters çeviriyoruz
+    "kopru": (lambda p: (lambda a, u: (180 - a, u))(*kopru_analiz(p)), 20, 40),
 }
 
 

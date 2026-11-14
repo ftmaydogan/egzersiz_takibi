@@ -234,6 +234,7 @@ KART_BILGI = {
     "curl": ("Biceps curl", "Dirsek açısı · kolu bükün"),
     "omuz": ("Omuz kaldırma", "Omuz açısı · kolu kaldırın"),
     "sinav": ("Şınav", "Dirsek açısı · gövde düz"),
+    "kopru": ("Köprü", "Kalça açısı · kalçayı kaldırın"),
 }
 
 # Yandan görünüm (kişi sola bakıyor = sol yanı kameraya dönük). 130x150'lik kutuda eklem konumları.
@@ -256,6 +257,11 @@ POZLAR = {
               {"bas": (16, 116), "omuz": (30, 122), "dirsek": (46, 128), "bilek": (30, 140),
                "kalca": (76, 131), "diz": (96, 134), "ayak": (116, 138)},
               ("omuz", "dirsek", "bilek"), ("Kollar düz", "Göğüs aşağıda")),
+    "kopru": ({"bas": (12, 135), "omuz": (26, 136), "dirsek": (44, 139), "bilek": (60, 140),
+               "kalca": (66, 136), "diz": (90, 108), "ayak": (106, 140)},
+              {"bas": (12, 135), "omuz": (26, 136), "dirsek": (44, 139), "bilek": (60, 140),
+               "kalca": (66, 114), "diz": (92, 100), "ayak": (106, 140)},
+              ("omuz", "kalca", "diz"), ("Sırtüstü", "Kalça yukarıda")),
 }
 _KEMIKLER = [("omuz", "dirsek"), ("dirsek", "bilek"), ("omuz", "kalca"), ("kalca", "diz"), ("diz", "ayak")]
 

@@ -25,12 +25,14 @@ EGZERSIZ_ADLARI = {
     "curl": "Biceps curl (dirsek bükme)",
     "omuz": "Yana omuz kaldırma",
     "sinav": "Şınav",
+    "kopru": "Köprü (kalça kaldırma)",
 }
 IZLENEN_ACI = {
     "squat": "Diz açısı (kalça-diz-ayak bileği)",
     "curl": "Dirsek açısı (omuz-dirsek-bilek)",
     "omuz": "180 - omuz açısı (kalça-omuz-dirsek)",
     "sinav": "Dirsek açısı (omuz-dirsek-bilek)",
+    "kopru": "180 - kalça açısı (omuz-kalça-diz)",
 }
 # Ekrana basılan ASCII uyarıları raporda Türkçe karakterli göstermek için
 UYARI_METNI = {
@@ -39,6 +41,7 @@ UYARI_METNI = {
     "Kolunu omuz hizasindan fazla kaldirma": "Kolunu omuz hizasından fazla kaldırma",
     "Kolunu duz tut": "Kolunu düz tut",
     "Vucudunu duz tut": "Vücudunu düz tut",
+    "Ayaklarini kalcana yaklastir": "Ayaklarını kalçana yaklaştır",
 }
 # Sesli uyarılar: her uyarı metni için sesler/ klasöründeki konuşma kaydı.
 # Dosya adı, ASCII uyarı metninin küçük harfli, alt çizgili hali (ör. "Kolunu duz tut" -> kolunu_duz_tut.wav).

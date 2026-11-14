@@ -52,12 +52,15 @@ python egzersiz.py --egzersiz curl --video video.mp4 --cikti sonuc.mp4
 | Squat | Diz (kalça-diz-ayak bileği) | < 90° / > 160° | Gövde öne fazla eğilirse uyarı |
 | Biceps curl | Dirsek (omuz-dirsek-bilek) | < 50° / > 150° | Dirsek gövdeden açılırsa uyarı |
 | Yana omuz kaldırma | 180 − omuz açısı | < 100° / > 150° | Kol omuz hizasını aşarsa / bükülürse uyarı |
+| Şınav | Dirsek (omuz-dirsek-bilek) | < 90° / > 160° | Vücut düz çizgiden saparsa uyarı |
+| Köprü (kalça kaldırma) | 180 − kalça açısı (omuz-kalça-diz) | < 20° / > 40° | Ayaklar kalçadan fazla uzaksa (diz > 120°) uyarı |
 
 Eşikler arayüzde kenar çubuğundan değiştirilebilir (hareket kısıtlılığı olan hastalar için).
 
 ## Çekim önerileri
 
 - Kişi kameraya **yandan (sol tarafı görünecek şekilde)** dönük olmalı; kurallar sol taraf noktalarını kullanır.
+- Köprü için kişi sırtüstü yatar, dizler bükülü; kamerayı yer seviyesine yakın, yandan yerleştirin.
 - Baştan ayağa kadrajda, iyi aydınlatılmış, sabit kamera.
 - Rapordaki "poz tespit oranı" %80'in altındaysa sonuçlar güvenilir değildir.
 
