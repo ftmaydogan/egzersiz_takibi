@@ -27,3 +27,9 @@ env/
 
 # Yerel yedekler
 .yedek/
+
+# Kullanıcı hesapları ve kayıtlı seanslar (kişisel veri)
+veri/
+
+# Gizli ayarlar (fizyoterapist davet kodu)
+.streamlit/secrets.toml

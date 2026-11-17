@@ -34,6 +34,42 @@ python egzersiz.py --egzersiz squat
 python egzersiz.py --egzersiz curl --video video.mp4 --cikti sonuc.mp4
 ```
 
+### Üyelik ve kayıtlı seanslar
+
+Web arayüzü açılınca **Giriş yap / Üye ol** ekranı gelir. İki hesap türü vardır:
+
+| | Hasta | Fizyoterapist |
+|---|---|---|
+| Üyelik | Serbest | Yalnızca **davet koduyla** |
+| Egzersiz yapma (kamera / video) | ✔ | — (kayıt yapmaz) |
+| Program (egzersiz, eşikler, hedef tekrar, süre) | 🔒 Görür, değiştiremez | Hasta başına atar |
+| Seansları ve raporları görme | Kendi seansları | Listesindeki hastaların seansları |
+| Seans notu | 🔒 Okur | Yazar (PDF raporuna girer) |
+| Seans silme | Kendi seansı | Hastasının seansı |
+
+Hasta önce kendisi üye olur ve kullanıcı adını fizyoterapistine verir. Fizyoterapist sol menüdeki
+**Hasta ekle / çıkar** ile hastayı listesine ekler ve **Hasta** listesinden seçer. Kartlardan bir
+egzersiz seçince kamera yerine **program paneli** açılır: hedef tekrar, süre sınırı ve eşikler
+belirlenip **Programa ekle** denir. Program atanmış hasta yalnızca programdaki egzersizleri görür;
+hedef ve süre kilitlidir. Programı olmayan hasta bütün egzersizleri varsayılan ayarlarla yapabilir.
+Seanslar hastanın hesabına kaydedilir; sol menüdeki **Kayıtlı seanslar** listesinden açılır, PDF/CSV
+raporları ve işlenmiş video yeniden indirilebilir. Yetki kontrolleri sunucu tarafında
+(`veritabani.py`) yapılır; kimse bağlı olmadığı birinin seansını göremez.
+
+**Davet kodu:** `.streamlit/secrets.toml` dosyasına yazılır (git'e eklenmez):
+```toml
+fizyoterapist_kodu = "kodunuz"
+```
+Ortam değişkeni `FIZYOTERAPIST_KODU` de kullanılabilir. Kod tanımlı değilse fizyoterapist üyeliği kapalıdır.
+
+Veriler proje klasöründeki `veri/` altında tutulur (`uygulama.db` SQLite veritabanı ve
+`seanslar/<no>/` klasörleri). Parolalar düz metin değil, PBKDF2 özeti olarak saklanır. `veri/`
+klasörü kişisel veri içerdiği için git'e eklenmez. Başka bir konum için `EGZERSIZ_VERI`
+ortam değişkenini ayarlayın.
+
+Girişte **Beni hatırla** işaretliyse tarayıcıya 30 günlük bir oturum çerezi yazılır (sunucuda yalnızca
+özeti saklanır); bu sürede sayfa yenilense de giriş açık kalır. **Çıkış yap** çerezi siler.
+
 ## Dosyalar
 
 | Dosya | Görevi |
@@ -41,6 +77,7 @@ python egzersiz.py --egzersiz curl --video video.mp4 --cikti sonuc.mp4
 | `egzersiz.py` | Açı hesabı, tekrar sayacı (durum makinesi), egzersiz kuralları, CLI |
 | `isleme.py` | Videoyu işler; kare verisi ve tekrar bazlı özet (süre, min/maks açı, hareket aralığı) toplar |
 | `rapor.py` | PDF seans raporu, CSV dışa aktarma, otomatik değerlendirme metni |
+| `veritabani.py` | Üyelik (kayıt/giriş) ve seansların kalıcı kaydı (SQLite + `veri/` klasörü) |
 | `app.py` | Streamlit arayüzü |
 | `stil.py` | Renkler, yazı tipi, üst bant, canlı takip paneli; ekip adları `EKIP` listesinden |
 | `.streamlit/config.toml` | Arayüz teması |

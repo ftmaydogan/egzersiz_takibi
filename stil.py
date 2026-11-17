@@ -113,8 +113,21 @@ h3 {{ font-weight: 600; }}
 .st-key-ses_alani {{ position: absolute !important; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }}
 
 /* Egzersiz kartları: st.container(key="kart_...") -> .st-key-kart_... */
-[class*="st-key-kart_"] {{ border-radius: 16px; transition: border-color .15s, background .15s; }}
+[class*="st-key-kart_"] {{ border-radius: 16px;
+  transition: border-color .15s, background .15s, transform .2s ease, box-shadow .2s ease; }}
 [class*="st-key-kart_sec_"] {{ border: 2px solid var(--vurgu) !important; background: var(--vurgu-zemin); }}
+/* İmleç gelince kart hafifçe kalkar ve çöp adam egzersizi yapar (hareketli figür görünür) */
+[class*="st-key-kart_"]:hover {{ transform: translateY(-4px); border-color: var(--vurgu) !important;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .35); }}
+.kart svg .hareketli {{ display: none; }}
+[class*="st-key-kart_"]:hover .kart svg .durgun {{ display: none; }}
+[class*="st-key-kart_"]:hover .kart svg .hareketli {{ display: inline; }}
+@media (prefers-reduced-motion: reduce) {{
+  [class*="st-key-kart_"] {{ transition: none; }}
+  [class*="st-key-kart_"]:hover {{ transform: none; }}
+  [class*="st-key-kart_"]:hover .kart svg .durgun {{ display: inline; }}
+  [class*="st-key-kart_"]:hover .kart svg .hareketli {{ display: none; }}
+}}
 /* Kartlar sütunun tüm yüksekliğini kaplasın; "Seç" düğmeleri aynı hizada, alta yaslı dursun */
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has([class*="st-key-kart_"]),
 [data-testid="stLayoutWrapper"]:has(> [class*="st-key-kart_"]) {{ height: 100%; }}
@@ -160,6 +173,17 @@ h3 {{ font-weight: 600; }}
 .hasta-hatirlatma {{ background: var(--vurgu-zemin); color: var(--murekkep); border-radius: 10px;
                      padding: 0.6rem 0.85rem; font-size: 0.95rem; }}
 .hasta-hatirlatma.uyari {{ background: var(--amber-zemin); color: var(--amber); }}
+/* Hasta hesabında fizyoterapiste özel ayarlar: salt okunur, kilitli kutu */
+.kilit {{ border: 1px dashed var(--cizgi); border-radius: 10px; padding: 0.6rem 0.8rem;
+          color: var(--murekkep); font-size: 0.9rem; line-height: 1.5; }}
+.kilit small {{ color: var(--soluk); }}
+/* Fizyoterapist: programdaki egzersizin kartında rozet, kenar çubuğunda program özeti */
+.kart {{ position: relative; }}
+.rozet {{ position: absolute; top: 0; right: 0; font-style: normal; font-size: 0.72rem; font-weight: 600;
+          color: var(--vurgu); background: var(--vurgu-zemin); border-radius: 999px; padding: 0.1rem 0.5rem; }}
+.program-satir {{ border-left: 3px solid var(--vurgu); padding: 0.15rem 0 0.15rem 0.6rem; margin-bottom: 0.5rem; }}
+.program-satir b {{ display: block; color: var(--murekkep); font-size: 0.92rem; }}
+.program-satir small {{ color: var(--soluk); }}
 </style>"""
 
 
@@ -304,32 +328,57 @@ POZLAR = {
 _KEMIKLER = [("omuz", "dirsek"), ("dirsek", "bilek"), ("omuz", "kalca"), ("kalca", "diz"), ("diz", "ayak")]
 
 
-def _figur(noktalar, izlenen, dx=0):
-    """Tek bir çöp adam. İzlenen açının iki kolu vurgu renginde, eklemi mavi."""
-    def n(ad):
-        x, y = noktalar[ad]
+HAREKET_SURESI = 1.8  # kart simgesinde bir tekrarın süresi (s)
+
+
+def _figur(noktalar, izlenen, dx=0, hedef=None):
+    """Tek bir çöp adam. İzlenen açının iki kolu vurgu renginde, eklemi mavi.
+    hedef: verilirse figür noktalar -> hedef -> noktalar arasında sürekli gidip gelir (SVG animasyonu)."""
+    def n(ad, poz=None):
+        x, y = (poz or noktalar)[ad]
         return x + dx, y
+
+    def hareket(nitelik, ad, eksen):
+        """Bir koordinatın başlangıç ve hedef pozu arasında yumuşak gidip gelmesi."""
+        if hedef is None:
+            return ""
+        a, b = n(ad)[eksen], n(ad, hedef)[eksen]
+        if a == b:
+            return ""
+        return (f'<animate attributeName="{nitelik}" values="{a};{b};{a}" keyTimes="0;0.5;1" '
+                f'calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur="{HAREKET_SURESI}s" '
+                f'repeatCount="indefinite"/>')
+
+    def cizgi(a, b, stil):
+        (x1, y1), (x2, y2) = n(a), n(b)
+        ic = (hareket("x1", a, 0) + hareket("y1", a, 1) + hareket("x2", b, 0) + hareket("y2", b, 1))
+        return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" style="{stil}" stroke-linecap="round">{ic}</line>'
+
+    def daire(ad, r, stil, ek=""):
+        x, y = n(ad)
+        return (f'<circle cx="{x}" cy="{y}" r="{r}" style="{stil}"{ek}>'
+                f'{hareket("cx", ad, 0)}{hareket("cy", ad, 1)}</circle>')
+
     vurgulu = {(izlenen[0], izlenen[1]), (izlenen[1], izlenen[2]),
                (izlenen[1], izlenen[0]), (izlenen[2], izlenen[1])}
     p = []
     for a, b in _KEMIKLER:
-        (x1, y1), (x2, y2) = n(a), n(b)
         stil = "stroke:var(--vurgu);stroke-width:5" if (a, b) in vurgulu else "stroke:var(--soluk);stroke-width:4"
-        p.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" style="{stil}" stroke-linecap="round"/>')
-    (ox, oy), (bx, by) = n("omuz"), n("bas")
-    p.append(f'<line x1="{ox}" y1="{oy}" x2="{bx}" y2="{by}" style="stroke:var(--soluk);stroke-width:4" stroke-linecap="round"/>')
-    p.append(f'<circle cx="{bx}" cy="{by}" r="8" style="fill:var(--soluk)"/>')
-    ex, ey = n(izlenen[1])
-    p.append(f'<circle cx="{ex}" cy="{ey}" r="5.5" style="fill:var(--su);stroke:var(--yuzey)" stroke-width="2"/>')
+        p.append(cizgi(a, b, stil))
+    p.append(cizgi("omuz", "bas", "stroke:var(--soluk);stroke-width:4"))
+    p.append(daire("bas", 8, "fill:var(--soluk)"))
+    p.append(daire(izlenen[1], 5.5, "fill:var(--su);stroke:var(--yuzey)", ' stroke-width="2"'))
     return "".join(p)
 
 
 def kart_simgesi(egzersiz, boyut=54):
-    """Kartlardaki küçük simge: hareketin dibindeki poz."""
-    _, dip, izlenen, _ = POZLAR[egzersiz]
+    """Kartlardaki küçük simge: normalde hareketin dibindeki poz; imleç karta gelince
+    (CSS ile) hareketli figür görünür ve egzersizi yapar."""
+    bas, dip, izlenen, _ = POZLAR[egzersiz]
     return (f'<svg width="{boyut}" height="{boyut}" viewBox="0 0 130 150" aria-hidden="true">'
             f'<line x1="4" y1="143" x2="126" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
-            f'{_figur(dip, izlenen)}</svg>')
+            f'<g class="durgun">{_figur(dip, izlenen)}</g>'
+            f'<g class="hareketli">{_figur(bas, izlenen, hedef=dip)}</g></svg>')
 
 
 def nasil_durmali(egzersiz):
