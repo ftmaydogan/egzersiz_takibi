@@ -19,6 +19,7 @@ PALET = {
         "su": "#0B8DA6",          # açı göstergesi / ölçülen eklem (camgöbeği)
         "amber": "#B54708",       # form uyarısı
         "amber_zemin": "#FEF4E6",
+        "yesil": "#16803C",       # doğru tekrar animasyonu
         "halka": "#FFFFFF",
     },
     "koyu": {
@@ -32,9 +33,16 @@ PALET = {
         "su": "#4CC3D9",
         "amber": "#F2B04A",
         "amber_zemin": "#33260F",
+        "yesil": "#4ADE80",
         "halka": "#161B24",
     },
 }
+
+# Canlı panel animasyon süreleri (s): tekrar tamamlanınca sayı "pop", yeni form uyarısında kutu sallanır
+POP_SURE = 0.9
+SALLA_SURE = 0.5
+# Hareketli duruş çiziminde bir tekrarın süresi (s)
+FIGUR_SURE = 3.2
 
 # Ekranda gösterilecek ekip adları (boş bırakılırsa gösterilmez)
 EKIP = []  # ör. ["Ad Soyad", "Ad Soyad", "Ad Soyad"]
@@ -106,6 +114,34 @@ h3 {{ font-weight: 600; }}
 .panel .form.iyi {{ background: var(--vurgu-zemin); color: var(--vurgu); }}
 .panel .form.uyari {{ background: var(--amber-zemin); color: var(--amber); }}
 .panel .form.bekle {{ background: var(--zemin); color: var(--soluk); }}
+
+/* Canlı panel animasyonları. Panel her karede yeniden çizildiği için animasyon, olaydan bu yana geçen
+   süre kadar negatif animation-delay ile başlatılır; böylece yeniden çizimde baştan başlamaz, akar. */
+.panel .sayi.pop {{ transform-origin: left center;
+                   animation: tekrar-pop {POP_SURE}s cubic-bezier(.2, .9, .3, 1.2) both; }}
+.panel .sayi.pop.dogru {{ --pop-renk: var(--yesil); }}
+.panel .sayi.pop.hatali {{ --pop-renk: var(--amber); }}
+@keyframes tekrar-pop {{
+  0%   {{ transform: scale(1); color: var(--vurgu); }}
+  25%  {{ transform: scale(1.28); color: var(--pop-renk); }}
+  70%  {{ transform: scale(1); color: var(--pop-renk); }}
+  100% {{ transform: scale(1); color: var(--vurgu); }}
+}}
+.panel .form.salla {{ animation: uyari-salla {SALLA_SURE}s ease-in-out both; }}
+@keyframes uyari-salla {{
+  0%, 100% {{ transform: translateX(0); }}
+  15% {{ transform: translateX(-7px); }} 35% {{ transform: translateX(6px); }}
+  55% {{ transform: translateX(-4px); }} 75% {{ transform: translateX(2px); }}
+}}
+
+/* Hareketli duruş çizimi; "hareketi azalt" açıksa sabit iki poz gösterilir */
+.durus .sabit {{ display: none; }}
+.durus .hareketli {{ max-height: 230px; }}
+@media (prefers-reduced-motion: reduce) {{
+  .durus .hareketli {{ display: none; }}
+  .durus .sabit {{ display: block; }}
+  .panel .sayi.pop, .panel .form.salla {{ animation: none; }}
+}}
 /* Form uyarısında bütün panel amber çerçeve alır; uyarı yazısı büyür */
 .panel.uyari-var {{ border: 3px solid var(--amber); box-shadow: 0 0 0 6px var(--amber-zemin); }}
 .panel.uyari-var .form.uyari {{ font-size: 1.25rem; padding: 0.9rem 1rem; }}
@@ -113,8 +149,25 @@ h3 {{ font-weight: 600; }}
 .st-key-ses_alani {{ position: absolute !important; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }}
 
 /* Egzersiz kartları: st.container(key="kart_...") -> .st-key-kart_... */
-[class*="st-key-kart_"] {{ border-radius: 16px; transition: border-color .15s, background .15s; }}
+[class*="st-key-kart_"] {{ border-radius: 16px;
+  transition: border-color .15s, background .15s, transform .2s ease, box-shadow .2s ease; }}
 [class*="st-key-kart_sec_"] {{ border: 2px solid var(--vurgu) !important; background: var(--vurgu-zemin); }}
+/* Üzerine gelince (ya da klavyeyle odaklanınca) kart hafifçe kalkar, gölgesi belirginleşir, simgesi büyür */
+[class*="st-key-kart_"]:hover, [class*="st-key-kart_"]:focus-within {{
+  transform: translateY(-4px); border-color: var(--vurgu) !important;
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--vurgu) 45%, transparent); }}
+.kart svg {{ transition: transform .25s ease; transform-origin: left bottom; }}
+[class*="st-key-kart_"]:hover .kart svg {{ transform: scale(1.12); }}
+/* Kart simgesi: üzerine gelince sabit poz yerine hareketli figür */
+.kart .simge-hareketli {{ display: none; }}
+[class*="st-key-kart_"]:hover .kart .simge-sabit {{ display: none; }}
+[class*="st-key-kart_"]:hover .kart .simge-hareketli {{ display: block; }}
+@media (prefers-reduced-motion: reduce) {{
+  [class*="st-key-kart_"]:hover .kart .simge-sabit {{ display: block; }}
+  [class*="st-key-kart_"]:hover .kart .simge-hareketli {{ display: none; }}
+  [class*="st-key-kart_"]:hover, [class*="st-key-kart_"]:focus-within {{ transform: none; }}
+  [class*="st-key-kart_"]:hover .kart svg {{ transform: none; }}
+}}
 /* Kartlar sütunun tüm yüksekliğini kaplasın; "Seç" düğmeleri aynı hizada, alta yaslı dursun */
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has([class*="st-key-kart_"]),
 [data-testid="stLayoutWrapper"]:has(> [class*="st-key-kart_"]) {{ height: 100%; }}
@@ -222,11 +275,12 @@ def kurulum_adimlari(egzersiz):
 
 
 def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hedef=0, hazirlik=None,
-                taraf=None, egzersiz=None):
+                taraf=None, egzersiz=None, son_tekrar_s=None, son_tekrar_hatali=False, uyari_s=None):
     """Kameranın yanındaki büyük sayaç paneli (HTML).
     Form uyarısı varsa panelin çerçevesi amber olur (uzaktan da fark edilsin).
     taraf: ölçülen yan ("sol" / "sag"), panelde gösterilir.
-    egzersiz: evre cümlesini egzersize göre seçmek için."""
+    egzersiz: evre cümlesini egzersize göre seçmek için.
+    son_tekrar_s / uyari_s: son tekrardan / yeni form uyarısından bu yana geçen süre (s); animasyon için."""
     hedef_html = f'<span class="hedef"> / {hedef}</span>' if hedef else ""
     ilerleme = ""
     if hedef:
@@ -239,7 +293,9 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
     elif aci is None:
         form = '<div class="form bekle">Sizi göremiyorum. Tüm vücudunuz kadraja girsin.</div>'
     else:
-        form = (f'<div class="form uyari">{escape(" · ".join(uyarilar))}</div>' if uyarilar
+        salla = (f' salla" style="animation-delay:-{uyari_s:.2f}s'
+                 if uyari_s is not None and uyari_s < SALLA_SURE else "")
+        form = (f'<div class="form uyari{salla}">{escape(" · ".join(uyarilar))}</div>' if uyarilar
                 else '<div class="form iyi">Form iyi görünüyor</div>')
         dip, baslangic = EVRE_METNI.get(egzersiz, EVRE_VARSAYILAN)
         evre = f'<div class="evre">{dip if durum == "asagi" else baslangic}</div>'
@@ -249,7 +305,10 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
     return "".join([
         f'<div class="panel{" uyari-var" if uyari_var else ""}">',
         f'<div class="ust"><span>Tekrar</span><span>{dk}:{sn:02d}</span></div>',
-        f'<div class="sayi">{tekrar}{hedef_html}</div>',
+        (f'<div class="sayi pop {"hatali" if son_tekrar_hatali else "dogru"}" '
+         f'style="animation-delay:-{son_tekrar_s:.2f}s">{tekrar}{hedef_html}</div>'
+         if son_tekrar_s is not None and son_tekrar_s < POP_SURE and hazirlik is None
+         else f'<div class="sayi">{tekrar}{hedef_html}</div>'),
         ilerleme,
         '<div class="govde"><div class="bilgi">',
         f'<div class="satir"><span>Hatalı tekrar</span><b>{hatali}</b></div>',
@@ -324,18 +383,71 @@ def _figur(noktalar, izlenen, dx=0):
     return "".join(p)
 
 
+# Hareketli figürün zamanlaması: başlangıç -> dip (yumuşak) -> kısa bekleme -> başlangıç -> kısa bekleme
+_ANIM_ZAMAN = "0;0.4;0.55;0.95;1"
+_ANIM_EGRI = "0.45 0 0.55 1;0 0 1 1;0.45 0 0.55 1;0 0 1 1"
+
+
+def _anim(ozellik, bas, dip):
+    """SVG (SMIL) animasyonu: özellik değeri bas -> dip -> bas arasında gidip gelir."""
+    return (f'<animate attributeName="{ozellik}" values="{bas};{dip};{dip};{bas};{bas}" '
+            f'keyTimes="{_ANIM_ZAMAN}" calcMode="spline" keySplines="{_ANIM_EGRI}" '
+            f'dur="{FIGUR_SURE}s" repeatCount="indefinite"/>')
+
+
+def _hareketli_figur(bas, dip, izlenen, dx=0):
+    """_figur'un hareketli hali: her kemik ve eklem başlangıç ile dip pozu arasında gidip gelir."""
+    def n(poz, ad):
+        x, y = poz[ad]
+        return x + dx, y
+
+    def cizgi(a, b, stil):
+        (x1, y1), (x2, y2) = n(bas, a), n(bas, b)
+        (u1, v1), (u2, v2) = n(dip, a), n(dip, b)
+        return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" style="{stil}" stroke-linecap="round">'
+                f'{_anim("x1", x1, u1)}{_anim("y1", y1, v1)}{_anim("x2", x2, u2)}{_anim("y2", y2, v2)}</line>')
+
+    def daire(ad, r, stil, ek=""):
+        (x, y), (u, v) = n(bas, ad), n(dip, ad)
+        return (f'<circle cx="{x}" cy="{y}" r="{r}" style="{stil}"{ek}>'
+                f'{_anim("cx", x, u)}{_anim("cy", y, v)}</circle>')
+
+    vurgulu = {(izlenen[0], izlenen[1]), (izlenen[1], izlenen[2]),
+               (izlenen[1], izlenen[0]), (izlenen[2], izlenen[1])}
+    p = [cizgi(a, b, "stroke:var(--vurgu);stroke-width:5" if (a, b) in vurgulu
+               else "stroke:var(--soluk);stroke-width:4") for a, b in _KEMIKLER]
+    p.append(cizgi("omuz", "bas", "stroke:var(--soluk);stroke-width:4"))
+    p.append(daire("bas", 8, "fill:var(--soluk)"))
+    p.append(daire(izlenen[1], 5.5, "fill:var(--su);stroke:var(--yuzey)", ' stroke-width="2"'))
+    return "".join(p)
+
+
 def kart_simgesi(egzersiz, boyut=54):
-    """Kartlardaki küçük simge: hareketin dibindeki poz."""
-    _, dip, izlenen, _ = POZLAR[egzersiz]
-    return (f'<svg width="{boyut}" height="{boyut}" viewBox="0 0 130 150" aria-hidden="true">'
-            f'<line x1="4" y1="143" x2="126" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
-            f'{_figur(dip, izlenen)}</svg>')
+    """Kartlardaki küçük simge: normalde hareketin dibindeki sabit poz; fare kartın üzerine gelince
+    (CSS ile) yerine hareketli figür gösterilir."""
+    bas, dip, izlenen, _ = POZLAR[egzersiz]
+    zemin = '<line x1="4" y1="143" x2="126" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
+    ac = f'width="{boyut}" height="{boyut}" viewBox="0 0 130 150" aria-hidden="true"'
+    return (f'<svg class="simge-sabit" {ac}>{zemin}{_figur(dip, izlenen)}</svg>'
+            f'<svg class="simge-hareketli" {ac}>{zemin}{_hareketli_figur(bas, dip, izlenen)}</svg>')
 
 
 def nasil_durmali(egzersiz):
-    """Başlangıç ve hareketin dibi yan yana; kameranın göreceği yandan görüntü."""
+    """Hareketi döngüyle gösteren çöp adam; altında o anki evrenin adı.
+    "Hareketi azalt" ayarı açıksa (CSS) başlangıç ve dip pozu yan yana sabit gösterilir."""
     bas, dip, izlenen, (ad1, ad2) = POZLAR[egzersiz]
-    svg = (f'<svg viewBox="0 0 300 172" width="100%" role="img" '
+
+    def etiket(metin, gorunur, gizli):
+        return (f'<text x="80" y="166" text-anchor="middle" font-size="13" style="fill:var(--soluk)" opacity="{gorunur}">'
+                f'{escape(metin)}<animate attributeName="opacity" values="{gorunur};{gizli};{gizli};{gorunur};{gorunur}" '
+                f'keyTimes="{_ANIM_ZAMAN}" dur="{FIGUR_SURE}s" repeatCount="indefinite"/></text>')
+
+    hareketli = (f'<svg class="hareketli" viewBox="0 0 160 172" width="100%" role="img" '
+                 f'aria-label="{escape(KART_BILGI[egzersiz][0])}: {escape(ad1)} ve {escape(ad2)} arasında hareket, yandan görünüm">'
+                 f'<line x1="6" y1="143" x2="154" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
+                 f'{_hareketli_figur(bas, dip, izlenen, dx=15)}'
+                 f'{etiket(ad1, 1, 0)}{etiket(ad2, 0, 1)}</svg>')
+    svg = (f'<svg class="sabit" viewBox="0 0 300 172" width="100%" role="img" '
            f'aria-label="{escape(KART_BILGI[egzersiz][0])}: {escape(ad1)} ve {escape(ad2)} pozları, yandan görünüm">'
            f'<line x1="6" y1="143" x2="294" y2="143" style="stroke:var(--cizgi);stroke-width:3"/>'
            f'{_figur(bas, izlenen, dx=10)}'
@@ -345,7 +457,7 @@ def nasil_durmali(egzersiz):
            f'<text x="75" y="165" text-anchor="middle" font-size="13" style="fill:var(--soluk)">{escape(ad1)}</text>'
            f'<text x="225" y="165" text-anchor="middle" font-size="13" style="fill:var(--soluk)">{escape(ad2)}</text>'
            f'</svg>')
-    return (f'<div class="durus">{svg}<p>Kameranın göreceği görüntü: yandan; <b>sol ya da sağ yanınız</b> kameraya dönük olabilir. '
+    return (f'<div class="durus">{hareketli}{svg}<p>Kameranın göreceği görüntü: yandan; <b>sol ya da sağ yanınız</b> kameraya dönük olabilir. '
             f'Mavi nokta ölçülen eklem.</p></div>')
 
 

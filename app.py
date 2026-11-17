@@ -354,6 +354,9 @@ else:
                 ses_sayaci = 0
                 uyari_sesi_caldi = False  # her tekrarda en fazla bir sesli form uyarısı
                 son_konusma = -10.0       # sesli uyarılar üst üste binmesin
+                # Panel animasyonları için: son tekrarın ve yeni form uyarısının zamanı
+                son_tekrar_zamani, son_tekrar_hatali = None, False
+                uyari_baslangici, son_uyari_zamani = None, -10.0
                 kamera, seans = durum.kamera, durum.seans
                 bitti = False
                 while not bitti:
@@ -378,10 +381,21 @@ else:
                         zaman = gecen - ayar["hazirlik"]
                         onceki_sayi, onceki_hatali = seans.sayac.sayi, seans.sayac.hatali
                         kare = seans.kare_isle(kare, zaman)
+                        if seans.sayac.sayi > onceki_sayi:
+                            son_tekrar_zamani = zaman
+                            son_tekrar_hatali = seans.sayac.hatali > onceki_hatali
+                        if seans.son_uyarilar:
+                            # 1 sn'den uzun aradan sonra gelen uyarı "yeni" sayılır; titreyen uyarı sürekli sallanmasın
+                            if zaman - son_uyari_zamani > 1.0:
+                                uyari_baslangici = zaman
+                            son_uyari_zamani = zaman
                         panel_alani.markdown(canli_panel(
                             seans.sayac.sayi, seans.sayac.hatali, seans.son_aci if seans.poz_var else None,
                             asagi, yukari, seans.sayac.durum, seans.son_uyarilar, zaman, ayar["hedef"],
-                            taraf=seans.taraf, egzersiz=seans.egzersiz),
+                            taraf=seans.taraf, egzersiz=seans.egzersiz,
+                            son_tekrar_s=None if son_tekrar_zamani is None else zaman - son_tekrar_zamani,
+                            son_tekrar_hatali=son_tekrar_hatali,
+                            uyari_s=None if uyari_baslangici is None else zaman - uyari_baslangici),
                             unsafe_allow_html=True)
                         if ayar.get("ses"):
                             # Öncelik: tekrar bipi > form uyarısı (her tekrarda bir kez)
