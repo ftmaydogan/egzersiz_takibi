@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS esikler (
     gunler       TEXT NOT NULL DEFAULT '0123456',  -- haftanın günleri (0 = pazartesi ... 6 = pazar)
     setler       INTEGER NOT NULL DEFAULT 1,       -- günde kaç set (her set ayrı bir seans)
     olusturma    TEXT NOT NULL DEFAULT '',         -- egzersizin programa ilk eklendiği an
+    dinlenme     INTEGER NOT NULL DEFAULT 60,      -- setler arası dinlenme (sn)
     PRIMARY KEY (hasta_id, egzersiz)
 );
 -- Spor hocasının bağlantı isteği: sporcu onaylayınca hasta_baglari'na geçer (hasta_baglari = onaylı bağlar)
@@ -116,7 +117,8 @@ CREATE TABLE IF NOT EXISTS ornek_videolar (
 """
 # Önceki sürümlerden kalan veritabanlarına sonradan eklenen sütunlar
 _EK_SUTUNLAR = {"kullanicilar": [("rol", "TEXT NOT NULL DEFAULT 'hasta'"),
-                                 ("lig_gorunur", "INTEGER NOT NULL DEFAULT 1")],
+                                 ("lig_gorunur", "INTEGER NOT NULL DEFAULT 1"),
+                                 ("pano_bakis", "TEXT NOT NULL DEFAULT ''")],  # hocanın panoya son bakışı
                 "seanslar": [("kaydeden_id", "INTEGER"),
                              ("video_ozeti", "TEXT NOT NULL DEFAULT ''"),
                              ("zorlanma", "INTEGER"),               # sporcunun RPE bildirimi (1-10)
@@ -126,7 +128,9 @@ _EK_SUTUNLAR = {"kullanicilar": [("rol", "TEXT NOT NULL DEFAULT 'hasta'"),
                             ("sure_siniri", "INTEGER NOT NULL DEFAULT 0"),
                             ("gunler", "TEXT NOT NULL DEFAULT '0123456'"),
                             ("setler", "INTEGER NOT NULL DEFAULT 1"),
-                            ("olusturma", "TEXT NOT NULL DEFAULT ''")]}
+                            ("olusturma", "TEXT NOT NULL DEFAULT ''"),
+                            ("dinlenme", "INTEGER NOT NULL DEFAULT 60"),
+                            ("talimat", "TEXT NOT NULL DEFAULT ''")]}  # hocanın egzersize kalıcı notu
 
 
 def _baglan():
@@ -314,9 +318,16 @@ def istek_iptal(fizyo_id, hasta_id):
 
 
 def hasta_cikar(fizyo_id, hasta_id):
-    """Bağı kaldırır; hastanın seansları ve eşikleri hastanın hesabında kalır."""
+    """Bağı kaldırır ve sporcunun programını kapatır (değiştirebilecek hoca kalmadığı için kilitli program
+    bırakılmaz). Seanslar ve geçmiş plan sürümleri sporcunun hesabında kalır; takvimdeki geçmiş korunur."""
     with closing(_baglan()) as vt, vt:
+        if not vt.execute("SELECT 1 FROM hasta_baglari WHERE fizyo_id = ? AND hasta_id = ?",
+                          (fizyo_id, hasta_id)).fetchone():
+            return
         vt.execute("DELETE FROM hasta_baglari WHERE fizyo_id = ? AND hasta_id = ?", (fizyo_id, hasta_id))
+        for r in vt.execute("SELECT egzersiz FROM esikler WHERE hasta_id = ?", (hasta_id,)).fetchall():
+            _surum_ekle(vt, hasta_id, r["egzersiz"], "", 0, 0)
+        vt.execute("DELETE FROM esikler WHERE hasta_id = ?", (hasta_id,))
 
 
 def hastalari_getir(fizyo_id):
@@ -347,13 +358,18 @@ def program_getir(isteyen_id, hasta_id):
     return {s["egzersiz"]: {"asagi": s["asagi"], "yukari": s["yukari"],
                             "hedef": s["hedef_tekrar"], "sure": s["sure_siniri"],
                             "gunler": sorted(int(g) for g in s["gunler"]), "set": s["setler"],
+                            "dinlenme": s["dinlenme"], "talimat": s["talimat"],
                             "baslangic": datetime.fromisoformat(s["olusturma"] or s["guncelleme"]).date()}
             for s in satirlar}
 
 
-def program_kaydet(fizyo_id, hasta_id, egzersiz, asagi, yukari, hedef=0, sure=0, gunler=range(7), setler=1):
+def program_kaydet(fizyo_id, hasta_id, egzersiz, asagi, yukari, hedef=0, sure=0, gunler=range(7), setler=1,
+                   dinlenme=60, talimat=None):
     """Egzersizi hastanın programına ekler ya da ayarlarını günceller.
-    gunler: haftanın hangi günleri (0 = pazartesi); setler: o günlerde kaç set (her set bir seans)."""
+    gunler: haftanın hangi günleri (0 = pazartesi); setler: o günlerde kaç set (her set bir seans).
+    talimat: sporcunun her antrenmanda göreceği hoca notu; None ise mevcut not korunur."""
+    if talimat is not None and len(talimat) > 500:
+        raise ValueError("Talimat en fazla 500 karakter olabilir.")
     if not 0 < asagi < yukari <= 180:
         raise ValueError("Aşağı eşiği, yukarı eşiğinden küçük olmalı.")
     if not (0 <= hedef <= 500 and 0 <= sure <= 3600):
@@ -363,19 +379,53 @@ def program_kaydet(fizyo_id, hasta_id, egzersiz, asagi, yukari, hedef=0, sure=0,
         raise ValueError("En az bir gün seçin.")
     if not 1 <= int(setler) <= 10:
         raise ValueError("Set sayısı 1 ile 10 arasında olmalı.")
+    if not 10 <= int(dinlenme) <= 600:
+        raise ValueError("Dinlenme süresi 10 ile 600 saniye arasında olmalı.")
     with closing(_baglan()) as vt, vt:
         if not _bagli_fizyo(vt, fizyo_id, hasta_id):
             raise PermissionError("Programı yalnızca sporcunun spor hocası değiştirebilir.")
         vt.execute(
             "INSERT INTO esikler (hasta_id, egzersiz, asagi, yukari, fizyo_id, guncelleme, hedef_tekrar, sure_siniri, "
-            "gunler, setler, olusturma) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "gunler, setler, olusturma, dinlenme) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT (hasta_id, egzersiz) DO UPDATE SET "
             "asagi = excluded.asagi, yukari = excluded.yukari, fizyo_id = excluded.fizyo_id, "
             "guncelleme = excluded.guncelleme, hedef_tekrar = excluded.hedef_tekrar, sure_siniri = excluded.sure_siniri, "
-            "gunler = excluded.gunler, setler = excluded.setler",  # olusturma ilk eklemede kalır
+            "gunler = excluded.gunler, setler = excluded.setler, dinlenme = excluded.dinlenme",  # olusturma kalır
             (hasta_id, egzersiz, int(asagi), int(yukari), fizyo_id, _simdi(), int(hedef), int(sure),
-             "".join(str(g) for g in gunler), int(setler), _simdi()))
+             "".join(str(g) for g in gunler), int(setler), _simdi(), int(dinlenme)))
+        if talimat is not None:
+            vt.execute("UPDATE esikler SET talimat = ? WHERE hasta_id = ? AND egzersiz = ?",
+                       (talimat.strip(), hasta_id, egzersiz))
         _surum_ekle(vt, hasta_id, egzersiz, "".join(str(g) for g in gunler), int(setler), int(hedef))
+
+
+def program_kopyala(fizyo_id, kaynak_id, hedef_id):
+    """Kaynak sporcunun programını hedef sporcuya kopyalar; hedefin programı bununla değiştirilir
+    (kaynakta olmayan egzersizler hedeften çıkarılır). Kopyalanan egzersiz sayısını döndürür."""
+    if kaynak_id == hedef_id:
+        raise ValueError("Aynı sporcuya kopyalanamaz.")
+    with closing(_baglan()) as vt:
+        if not (_bagli_fizyo(vt, fizyo_id, kaynak_id) and _bagli_fizyo(vt, fizyo_id, hedef_id)):
+            raise PermissionError("İki sporcu da sizin listenizde olmalı.")
+    kaynak, hedef = program_getir(fizyo_id, kaynak_id), program_getir(fizyo_id, hedef_id)
+    for egz in hedef:
+        if egz not in kaynak:
+            programdan_cikar(fizyo_id, hedef_id, egz)
+    for egz, p in kaynak.items():
+        program_kaydet(fizyo_id, hedef_id, egz, p["asagi"], p["yukari"], p["hedef"], p["sure"], p["gunler"],
+                       p["set"], p["dinlenme"], p["talimat"])
+    return len(kaynak)
+
+
+def pano_bakisi(fizyo_id, yeni=False):
+    """Hocanın Sporcularım panosuna son bakış zamanı (ISO; hiç bakmadıysa ''). yeni=True: şimdiye ayarlar
+    ve ÖNCEKİ değeri döndürür (bu ziyarette "yeni" etiketleri o zamana göre gösterilir)."""
+    with closing(_baglan()) as vt, vt:
+        satir = vt.execute("SELECT pano_bakis FROM kullanicilar WHERE id = ?", (fizyo_id,)).fetchone()
+        onceki = satir["pano_bakis"] if satir else ""
+        if yeni:
+            vt.execute("UPDATE kullanicilar SET pano_bakis = ? WHERE id = ?", (_simdi(), fizyo_id))
+    return onceki
 
 
 def programdan_cikar(fizyo_id, hasta_id, egzersiz):

@@ -146,6 +146,9 @@ def ilerleme_verisi(surumler, seanslar, bugun, hafta_sayisi=8):
         form = sum(k["toplam_tekrar"] * k["dogru_orani"] for k in haftaki) / tekrar if tekrar else None
         satirlar.append({"hafta": f"{bas.day}.{bas.month:02d}", "uyum": 100 * yapilan / planli if planli else None,
                          "form": form, "seans": len(haftaki)})
+    # Program ve seans başlamadan önceki boş haftalar grafikte "0" gibi görünmesin: baştan at
+    while len(satirlar) > 1 and satirlar[0]["uyum"] is None and not satirlar[0]["seans"]:
+        satirlar.pop(0)
     return satirlar
 
 

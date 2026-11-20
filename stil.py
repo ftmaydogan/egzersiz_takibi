@@ -64,6 +64,8 @@ body *:not([data-testid*="Icon"]):not(.material-symbols-rounded):not(code) {{
   font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
 }}
 .block-container {{ padding-top: 3.2rem; max-width: 1240px; }}
+/* Sayfa değişince tarayıcı kaydırmayı eski içeriğe sabitlemesin (yeni sayfa en üstten açılsın) */
+[data-testid="stMain"], [data-testid="stMain"] * {{ overflow-anchor: none; }}
 h1, h2, h3 {{ letter-spacing: -0.01em; }}
 h3 {{ font-weight: 600; }}
 
@@ -321,7 +323,16 @@ h3 {{ font-weight: 600; }}
 [class*="st-key-tk-"][class*="-kacti"] button {{ border: 1.5px dashed rgba(255,75,75,.7) !important; }}
 [class*="st-key-tk-"][class*="-bugun"] button p strong {{ color: var(--vurgu); }}
 [class*="st-key-tk-"][class*="-sec"] button {{ box-shadow: 0 0 0 2px var(--vurgu) !important; }}
-.tk-bas {{ text-align: center; }}
+.tk-bas {{ text-align: center; white-space: nowrap; line-height: 1.6; margin: 0 0 0.45rem; padding: 0; }}
+/* Takvim başlık satırı: ilk haftanın kutuları gün adlarının üstüne binmesin */
+.st-key-takvim [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.st-key-takvim [data-testid="stElementContainer"]:has(.tk-bas) {{ margin-bottom: 0.2rem; }}
+/* Sporcu: "Sıradaki" kartı */
+.st-key-bugun_basla {{ border-color: var(--vurgu) !important; background: var(--vurgu-zemin); }}
+.basla-kart span {{ display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+                    color: var(--vurgu); }}
+.basla-kart b {{ display: block; font-size: 1.2rem; color: var(--murekkep); margin: 0.1rem 0; }}
+.basla-kart small {{ color: var(--soluk); font-size: 0.82rem; }}
 /* Seçili gün paneli */
 .gun-panel-baslik {{ display: flex; align-items: baseline; gap: 0.6rem; margin: 1.2rem 0 0.6rem; }}
 .gun-panel-baslik b {{ font-size: 1.2rem; font-weight: 800; color: var(--murekkep); }}
@@ -373,7 +384,50 @@ h3 {{ font-weight: 600; }}
 .bag-satir small {{ display: block; font-size: 0.78rem; color: var(--soluk); margin-top: 0.2rem; line-height: 1.35; }}
 .st-key-cikis_dugme button {{ min-height: 2.6rem; }}
 /* Profilim sayfası */
-.st-key-foto_yukle [data-testid="stFileUploaderDropzoneInstructions"] small {{ display: none; }}
+.st-key-foto_yukle [data-testid="stFileUploaderDropzoneInstructions"],
+[class*="st-key-ornek_yukle_"] [data-testid="stFileUploaderDropzoneInstructions"] {{ display: none; }}  /* "200MB per file": sınır etikette yazıyor */
+/* Hocanın egzersiz talimatı (sporcu ekranı) */
+.talimat {{ border-left: 4px solid var(--vurgu); background: var(--yuzey); border-radius: 10px; padding: 0.6rem 0.85rem;
+            margin: 0.2rem 0 0.9rem; font-size: 0.92rem; color: var(--murekkep); }}
+.talimat span {{ display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+                 color: var(--soluk); margin-bottom: 0.15rem; }}
+/* Sporcularım panosu: satır düğmeleri ve "yeni" etiketi */
+[class*="st-key-pano_satir_"] button {{ padding-left: 0.4rem; padding-right: 0.4rem; }}
+.etiket.yeni {{ background: var(--vurgu); color: #fff; }}
+/* Streamlit'in İngilizce "Press Enter to apply" ipucu gizlensin (arama yazdıkça çalışıyor) */
+[data-testid="InputInstructions"] {{ display: none !important; }}
+.pano-neden {{ display: block; font-size: 0.74rem; color: #E5484D; margin-top: 0.15rem; }}
+/* Hocanın sporcu sayfaları: başlık, özet sayılar, bildirimler */
+.st-key-geri_pano button {{ padding-left: 0; color: var(--soluk); }}
+.sporcu-baslik {{ display: flex; align-items: center; gap: 0.9rem; margin: 0 0 0.2rem; }}
+.sporcu-baslik i {{ width: 52px; height: 52px; border-radius: 50%; background: var(--vurgu); color: #fff; font-style: normal;
+                    font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }}
+.sporcu-baslik b {{ display: block; font-size: 1.55rem; line-height: 1.2; color: var(--murekkep); }}
+.sporcu-baslik small {{ color: var(--soluk); font-size: 0.85rem; }}
+.st-key-sporcu_sekme {{ margin: 0.4rem 0 1rem; }}
+.ayar-hucre small {{ display: block; font-size: 0.74rem; color: var(--soluk); margin-top: 0.15rem; font-weight: 500; }}
+.genel-izgara {{ margin-bottom: 1rem; }}
+.kutu-baslik {{ font-size: 0.72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--soluk);
+                margin-bottom: 0.3rem; }}
+/* Genel bakış · Bildirimler kutusu */
+.st-key-bildirim_kutu {{ border-left: 4px solid var(--vurgu) !important; }}
+.bildirim-baslik {{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem; }}
+.bildirim-baslik .material-symbols-rounded {{ font-family: 'Material Symbols Rounded' !important; font-size: 1.35rem;
+    color: var(--vurgu); line-height: 1; }}
+.bildirim-baslik b {{ font-size: 1.1rem; color: var(--murekkep); }}
+.bildirim-sayi {{ font-style: normal; font-size: 0.75rem; font-weight: 800; color: #fff; background: var(--vurgu);
+                  border-radius: 999px; padding: 0.05rem 0.5rem; }}
+.bildirim-baslik small {{ flex-basis: 100%; color: var(--soluk); font-size: 0.8rem; }}
+.bildirim-bos {{ color: var(--soluk); font-size: 0.9rem; margin: 0.3rem 0; }}
+[class*="st-key-bildirim_"]:not(.st-key-bildirim_kutu):not(.st-key-bildirim_liste) {{
+    border-bottom: 1px solid var(--cizgi); padding: 0.15rem 0.2rem; }}
+[class*="st-key-bildirim_ac_"] button {{ min-height: 2rem; padding: 0.15rem 0.6rem; }}
+.st-key-bildirim_liste [data-testid="stVerticalBlock"] {{ gap: 0.2rem; }}
+[class*="st-key-bildirim_"]:not(.st-key-bildirim_kutu):not(.st-key-bildirim_liste):last-child {{ border-bottom: none; }}
+.bildirim-satir {{ font-size: 0.9rem; color: var(--murekkep); }}
+.bildirim-ust {{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }}
+.bildirim-zaman {{ color: var(--soluk); font-size: 0.8rem; }}
+.bildirim-satir small {{ display: block; color: var(--soluk); margin-top: 0.2rem; font-style: italic; }}
 /* Sonuç sayfası işlem satırı */
 .st-key-seans_islemleri {{ margin: -0.3rem 0 0.9rem; }}
 .st-key-seans_islemleri button {{ min-width: max-content; }}
@@ -387,6 +441,34 @@ h3 {{ font-weight: 600; }}
 .foto-alt {{ text-align: center; color: var(--soluk); margin-top: 0.4rem; }}
 [role="dialog"] [data-testid="stImage"] img {{ max-height: 68vh; width: auto !important; max-width: 100%;
                                               margin: 0 auto; display: block; border-radius: 16px; }}
+/* Giriş ekranı */
+.giris-tanitim {{ padding: 1rem 0.5rem 1rem 0; }}
+.giris-tanitim > svg {{ width: 64px; height: 64px; border-radius: 18px; }}
+.giris-tanitim h1 {{ font-size: 2.4rem; font-weight: 800; margin: 0.8rem 0 0.3rem; padding: 0; color: var(--murekkep); }}
+.giris-alt {{ color: var(--soluk); font-size: 1.05rem; line-height: 1.5; margin: 0 0 1.6rem; max-width: 30rem; }}
+.ozellikler {{ display: grid; gap: 1rem; }}
+.ozellik {{ display: flex; gap: 0.9rem; align-items: flex-start; }}
+.ozellik i {{ width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center;
+              background: var(--vurgu-zemin); color: var(--vurgu); }}
+.ozellik i svg {{ width: 22px; height: 22px; }}
+.ozellik b {{ display: block; color: var(--murekkep); font-size: 0.98rem; }}
+.ozellik span {{ display: block; color: var(--soluk); font-size: 0.88rem; line-height: 1.4; }}
+.giris-ekip {{ margin-top: 1.6rem; color: var(--soluk); font-size: 0.85rem; }}
+.st-key-giris_karti {{ padding: 1.4rem 1.4rem 0.8rem !important; border-radius: 18px !important; background: var(--yuzey); }}
+.giris-baslik b {{ display: block; font-size: 1.5rem; font-weight: 800; color: var(--murekkep); }}
+.giris-baslik span {{ display: block; color: var(--soluk); font-size: 0.92rem; margin: 0.2rem 0 0.4rem; }}
+/* Kamera kurulumu: bugünkü set rozeti */
+.set-rozeti {{ display: inline-block; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800;
+               margin-bottom: 0.3rem; }}
+.set-rozeti.bugun {{ background: var(--vurgu); color: #fff; }}
+.set-rozeti.tamam {{ background: rgba(88,204,2,.15); color: #3FA001; }}
+.set-rozeti.ekstra {{ background: var(--zemin); color: var(--soluk); border: 1px solid var(--cizgi); }}
+/* Sonuç sayfası: spor hocasının notu */
+.hoca-notu {{ border-left: 4px solid var(--vurgu); background: var(--vurgu-zemin); border-radius: 10px;
+              padding: 0.7rem 1rem; margin: 0.2rem 0 1rem; }}
+.hoca-notu span {{ display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+                   color: var(--vurgu); }}
+.hoca-notu p {{ margin: 0.25rem 0 0; color: var(--murekkep); }}
 /* Boş durumlar */
 .bos-durum {{ text-align: center; padding: 2.2rem 1rem; border: 2px dashed var(--cizgi); border-radius: 18px;
               color: var(--soluk); margin: 0.4rem 0 1rem; }}
@@ -496,6 +578,31 @@ def ust_bant():
             f'<p>Kamerayla tekrar sayar, formu izler, seans raporu hazırlar.</p>{ekip}</div></div>')
 
 
+_OZELLIKLER = [
+    ('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>'
+     '<circle cx="12" cy="9" r="2"/><path d="M12 11v4M9 13l3-2 3 2M10 19l2-4 2 4"/>',
+     "Kamerayla tekrar sayımı", "Poz tahmini eklem açılarını ölçer, her tekrarı otomatik sayar."),
+    ('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+     "Anında form uyarısı", "Gövde öne eğilince ya da kol açılınca sesli olarak uyarır."),
+    ('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15l2.5 2.5L16 13"/>',
+     "Haftalık program", "Spor hocası günleri ve set × tekrarı belirler; sporcu takvimden izler."),
+    ('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+     "Spor hocası panosu", "Plana uyum, form gelişimi, ağrı ve zorlanma bildirimleri tek ekranda."),
+]
+
+
+def giris_tanitim():
+    """Giriş ekranının sol tarafı: logo, başlık, kısa açıklama ve dört temel özellik (HTML)."""
+    ozellikler = "".join(
+        f'<div class="ozellik"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        f'stroke-linecap="round" stroke-linejoin="round">{svg}</svg></i><div><b>{baslik}</b><span>{metin}</span></div></div>'
+        for svg, baslik, metin in _OZELLIKLER)
+    ekip = f'<p class="giris-ekip">{escape(" · ".join(EKIP))}</p>' if EKIP else ""
+    return (f'<div class="giris-tanitim">{LOGO}<h1>Egzersiz Takibi</h1>'
+            f'<p class="giris-alt">Evde yapılan egzersizin doğruluğunu kamerayla ölçer: tekrarları sayar, '
+            f'hatalı formu anında uyarır, spor hocası ilerlemeyi takip eder.</p><div class="ozellikler">{ozellikler}</div>{ekip}</div>')
+
+
 def marka():
     """Kenar çubuğunun en üstündeki küçük logo ve uygulama adı (giriş sonrası her sayfada)."""
     return (f'<div class="marka">{LOGO}<div><b>Egzersiz Takibi</b>'
@@ -602,15 +709,15 @@ KART_BILGI = {
 
 # Yandan görünüm (kişi sola bakıyor; sistem sol ve sağ yanı da ölçer). 130x150'lik kutuda eklem konumları.
 # Her egzersiz: (başlangıç pozu, hareketin dibi), izlenen açının üç noktası, evre adları
-_AYAKTA = {"bas": (60, 18), "omuz": (60, 34), "dirsek": (60, 58), "bilek": (60, 82),
-           "kalca": (60, 80), "diz": (60, 110), "ayak": (60, 140)}
+_AYAKTA = {"bas": (61, 17), "omuz": (60, 34), "dirsek": (54, 58), "bilek": (50, 81),
+           "kalca": (62, 80), "diz": (59, 110), "ayak": (62, 140)}
 POZLAR = {
     "squat": (_AYAKTA,
               {"bas": (48, 52), "omuz": (54, 66), "dirsek": (38, 72), "bilek": (22, 72),
                "kalca": (78, 102), "diz": (48, 112), "ayak": (56, 140)},
               ("kalca", "diz", "ayak"), ("Ayakta", "Çömelmiş")),
     "curl": (_AYAKTA,
-             {**_AYAKTA, "bilek": (46, 38)},
+             {**_AYAKTA, "dirsek": (56, 59), "bilek": (40, 42)},
              ("omuz", "dirsek", "bilek"), ("Kol aşağıda", "Kol bükülü")),
     "omuz": (_AYAKTA,
              {**_AYAKTA, "dirsek": (36, 36), "bilek": (14, 38)},
@@ -664,15 +771,15 @@ def _figur(noktalar, izlenen, dx=0, hedef=None):
                (izlenen[1], izlenen[0]), (izlenen[2], izlenen[1])}
     p = []
     for a, b in _KEMIKLER:
-        stil = "stroke:var(--vurgu);stroke-width:5" if (a, b) in vurgulu else "stroke:var(--soluk);stroke-width:4"
+        stil = "stroke:var(--vurgu);stroke-width:7" if (a, b) in vurgulu else "stroke:var(--soluk);stroke-width:5.5"
         p.append(cizgi(a, b, stil))
-    p.append(cizgi("omuz", "bas", "stroke:var(--soluk);stroke-width:4"))
-    p.append(daire("bas", 8, "fill:var(--soluk)"))
-    p.append(daire(izlenen[1], 5.5, "fill:var(--su);stroke:var(--yuzey)", ' stroke-width="2"'))
+    p.append(cizgi("omuz", "bas", "stroke:var(--soluk);stroke-width:5.5"))
+    p.append(daire("bas", 9.5, "fill:var(--soluk)"))
+    p.append(daire(izlenen[1], 6.5, "fill:var(--su);stroke:var(--yuzey)", ' stroke-width="2.5"'))
     return "".join(p)
 
 
-def kart_simgesi(egzersiz, boyut=54):
+def kart_simgesi(egzersiz, boyut=76):
     """Kartlardaki küçük simge: normalde hareketin dibindeki poz; imleç karta gelince
     (CSS ile) hareketli figür görünür ve egzersizi yapar."""
     bas, dip, izlenen, _ = POZLAR[egzersiz]
@@ -741,7 +848,7 @@ def rozet_paneli(rozetler, seri, en_uzun_seri, hafta):
     alev_renk = "#FF9600" if seri else _KILITLI[0]
     alev = f'<svg viewBox="0 0 24 28"><path d="{_ALEV}" transform="translate(0 2) scale(1.05)" fill="{alev_renk}"/></svg>'
     alt = (f"günlük seri · en uzun {en_uzun_seri} gün" if seri else
-           "Bugün antrenman yaparak seriyi başlat")
+           "Bugün antrenman yaparak seriyi başlatın")
     gunler = "".join(f'<div class="gun{" yapildi" if g["yapildi"] else ""}{" bugun" if g["bugun"] else ""}'
                      f'{" gelecek" if g["gelecek"] else ""}"><i>✓</i>{g["gun"]}</div>' for g in hafta)
     seri_html = (f'<div class="seri-kart"><div class="seri-sayi{"" if seri else " sonuk"}">{alev}'
@@ -780,17 +887,23 @@ def ozet_kartlari(seri, en_uzun, rozetler, lig_satiri):
     lig_satiri: (büyük yazı, alt yazı) ör. ("#2", "120 puan · 3 gün kaldı")."""
     alev_renk = "#FF9600" if seri else _KILITLI[0]
     alev = f'<svg viewBox="0 0 24 24"><path d="{_ALEV}" fill="{alev_renk}"/></svg>'
-    seviye = sum(r["seviye"] for r in rozetler)
-    minik = "".join(_mini_altigen(ROZET_STIL[r["kod"]][0] if r["seviye"] else _KILITLI[0]) for r in rozetler)
+    kazanilan = sum(1 for r in rozetler if r["seviye"])
+    siradaki = max((r for r in rozetler if not r["tamam"]), key=lambda r: r["deger"] / r["hedef"], default=None)
+    if siradaki:  # en çok ilerlemiş, henüz bitmemiş rozet: sporcunun bir sonraki hedefi
+        yuzde = 100 * min(siradaki["deger"], siradaki["hedef"]) / siradaki["hedef"]
+        siradaki_html = (f'<small>Sıradaki: {escape(siradaki["ad"])} · {siradaki["deger"]} / {siradaki["hedef"]}</small>'
+                         f'<div class="pano-cubuk"><i style="width:{yuzde:.0f}%;background:{ROZET_STIL[siradaki["kod"]][0]}"></i></div>')
+    else:
+        siradaki_html = "<small>Bütün rozetler tamamlandı</small>"
     lig_buyuk, lig_alt = lig_satiri
     buyuk_altigen = _mini_altigen(ROZET_STIL["tekrar"][0]).replace("<svg ", '<svg style="width:30px;height:32px" ')
     return (
         '<div class="ozet-satir">'
         f'<div class="ozet-kart"><div class="ikon" style="background:rgba(255,150,0,.14)">{alev}</div>'
-        f'<div><span>Günlük seri</span><b>{seri} gün</b><small>En uzun: {en_uzun} gün</small></div></div>'
+        f'<div><span>Antrenman serisi</span><b>{seri} gün</b><small>En uzun {en_uzun} gün · dinlenme bozmaz</small></div></div>'
         f'<div class="ozet-kart"><div class="ikon" style="background:rgba(206,130,255,.14)">'
         f'{buyuk_altigen}</div>'
-        f'<div><span>Rozetler</span><b>{seviye} / {3 * len(rozetler)}</b><div class="mini-rozetler">{minik}</div></div></div>'
+        f'<div style="min-width:0;flex:1"><span>Rozetler</span><b>{kazanilan} / {len(rozetler)}</b>{siradaki_html}</div></div>'
         f'<div class="ozet-kart"><div class="ikon" style="background:rgba(255,200,0,.14)">'
         f'<svg viewBox="0 0 24 24">{_KUPA}</svg></div>'
         f'<div><span>Haftalık lig</span><b>{escape(lig_buyuk)}</b><small>{escape(lig_alt)}</small></div></div>'
@@ -805,6 +918,8 @@ def ayar_kutucuklari(kimden, izlenen, program, asagi, yukari):
     def hucre(ad, deger, birim=""):
         return f'<div class="ayar-hucre"><span>{ad}</span><b>{deger}{f"<em>{birim}</em>" if birim else ""}</b></div>'
     p = program or {"hedef": 0, "sure": 0, "set": 1, "gunler": list(range(7))}
+    talimat = (f'<div class="talimat"><span>Spor hocanızın talimatı</span>{escape(p["talimat"])}</div>'
+               if p.get("talimat") else "")
     if p["hedef"]:
         hedef = f"{p['set']} × {p['hedef']}" if p["set"] > 1 else p["hedef"]
     else:
@@ -816,10 +931,10 @@ def ayar_kutucuklari(kimden, izlenen, program, asagi, yukari):
             + hucre("Süre", p["sure"] or "Sınırsız", "sn" if p["sure"] else "")
             + hucre("Aşağı eşiği", f"{int(asagi)}°") + hucre("Yukarı eşiği", f"{int(yukari)}°")
             + f'</div><div class="ayar-alt">İzlenen: {escape(izlenen)}. Açı aşağı eşiğinin altına inip yukarı '
-              f'eşiğinin üstüne çıkınca 1 tekrar sayılır.</div></div>')
+              f'eşiğinin üstüne çıkınca 1 tekrar sayılır.</div></div>' + talimat)
 
 
-def hafta_plani_html(hafta, adlar, gun_kisa, gun_uzun, sonraki, sahip="Bugünkü"):
+def hafta_plani_html(hafta, adlar, gun_kisa, gun_uzun, sonraki, sahip="Bugünkü program"):
     """Antrenman sayfasındaki haftalık plan kartı (HTML): üstte bugünün ilerlemesi, altında 7 günlük şerit.
     hafta: plan.hafta_plani() çıktısı; adlar: {egz: görünen ad}; sonraki: sıradaki antrenman günü yazısı."""
     bugun = next(g for g in hafta if g["bugun"])
@@ -828,10 +943,10 @@ def hafta_plani_html(hafta, adlar, gun_kisa, gun_uzun, sonraki, sahip="Bugünkü
     gun_adi = gun_uzun[bugun["tarih"].weekday()]
     if toplam:
         durum = "Bugünün programı tamamlandı! 🎉" if yapilan >= toplam else f"{yapilan} / {toplam} set tamamlandı"
-        ust = (f'<div class="plan-ust"><div><span>{sahip} program · {gun_adi}</span><b>{durum}</b></div>'
+        ust = (f'<div class="plan-ust"><div><span>{sahip} · {gun_adi}</span><b>{durum}</b></div>'
                f'<div class="plan-cubuk"><i style="width:{100 * yapilan / toplam:.0f}%"></i></div></div>')
     else:
-        ust = (f'<div class="plan-ust"><div><span>{sahip} program · {gun_adi}</span><b>Bugün dinlenme günü</b>'
+        ust = (f'<div class="plan-ust"><div><span>{sahip} · {gun_adi}</span><b>Bugün dinlenme günü</b>'
                f'<small>{"Sıradaki antrenman: " + escape(sonraki) if sonraki else ""}</small></div></div>')
     sutunlar = []
     for g in hafta:
@@ -853,9 +968,8 @@ def plan_satiri(p, ad, gecmis, genis=False):
         durum, isaret = ("eksik" if p["yapilan"] else "bekliyor"), f"{p['yapilan']}/{p['set']}"
     if genis and durum in ("eksik", "bekliyor"):
         isaret += " set"
-    tekrar = (f"{p['set']} × {p['hedef']} tekrar" if genis else f"{p['set']}×{p['hedef']}") if p["hedef"] else f"{p['set']} set"
-    if p.get("yarim"):  # hedefe ulaşmayan seanslar: sayılmadı ama görünsün
-        tekrar += (f" · {p['yarim']} yarım set (hedefe ulaşmadı)" if genis else f" · +{p['yarim']} yarım")
+    tekrar = (f"{p['set']} set × {p['hedef']} tekrar" if genis else f"{p['set']}×{p['hedef']}") \
+        if p["hedef"] else f"{p['set']} set"
     return (f'<div class="plan-egz {durum}{" genis" if genis else ""}"><b>{escape(ad)}</b>'
             f'<small>{tekrar}</small><em>{isaret}</em></div>')
 
@@ -880,7 +994,8 @@ def takvim_hucresi(gun, seanslar, plan_durumu):
 
 
 def takvim_lejant(plan_var):
-    return ('<div class="tk-lejant"><span><i class="iyi"></i>%80 ve üstü doğru</span>'
+    return ('<div class="tk-lejant"><span style="font-weight:700;color:var(--murekkep)">Günün doğru tekrar oranı:</span>'
+            '<span><i class="iyi"></i>%80 ve üstü</span>'
             '<span><i class="orta"></i>%50–79</span><span><i class="zayif"></i>%50 altı</span>'
             + ('<span><i class="planli"></i>Planlı</span><span><i class="kacti"></i>Kaçırıldı</span>'
                '<span>✓ Günün programı tamam</span>' if plan_var else "") + '</div>')
@@ -906,7 +1021,7 @@ def dinlenme_halkasi(kalan, toplam):
     return (f'<div class="dinlenme-halka"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="iz"/>'
             f'<circle cx="60" cy="60" r="54" class="dolu" stroke-dasharray="{cevre:.1f}" '
             f'stroke-dashoffset="{cevre * (1 - oran):.1f}"/></svg><div><b>{yazi}</b>'
-            f'<span>{"dinlen" if kalan else "sonraki sete geç"}</span></div></div>')
+            f'<span>{"dinlenin" if kalan else "sonraki sete geçin"}</span></div></div>')
 
 
 _BOS_SIMGELER = {
@@ -1008,7 +1123,7 @@ def lig_tablosu(lig, ben_id, kalan_gun, tam_ad=False, kural=""):
         isaret = madalya.get(sira, sira) if u["puan"] else "–"
         satirlar.append(
             f'<div class="lig-satir{" ben" if ben else ""}"><span class="sira">{isaret}</span>'
-            f'<span class="ad">{escape(ad)}{" (sen)" if ben else ""}<small>{u["set"]} set tamamlandı</small></span>'
+            f'<span class="ad">{escape(ad)}{" (siz)" if ben else ""}<small>{u["set"]} set tamamlandı</small></span>'
             f'<span class="puan">{u["puan"]} <small>puan</small></span></div>')
     ust = (f'<div class="lig-ust"><span>{escape(kural)}</span>'
            f'<span>Lig {"bugün" if kalan_gun == 0 else f"{kalan_gun} gün sonra"} bitiyor</span></div>')

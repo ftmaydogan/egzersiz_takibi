@@ -29,7 +29,7 @@ from html import escape
 
 from plan import FORM_BONUSU, ilerleme_verisi, uyum, GUN_KISA, GUN_UZUN, SET_PUANI, gun_durumu, gun_plani, lig_puani, gun_metni, hafta_plani, set_metni, sonraki_antrenman
 from rozetler import TANIMLAR, hafta_seridi, kazanilanlar, rozetler, seri_hesapla
-from stil import (PALET, avatar_css, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, ay_ozeti, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali,
+from stil import (PALET, giris_tanitim, avatar_css, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali,
                   ayar_kutucuklari, lig_tablosu, ozet_kartlari, rozet_paneli, ust_bant)
 
 st.set_page_config(page_title="Egzersiz Takibi", page_icon="🦵", layout="wide")
@@ -67,7 +67,19 @@ def hasta_sec(hasta):
     durum.surumler = vt.program_surumleri(ben, hasta["id"]) if hasta else {}
     durum.secili = None
     durum.egzersiz = None
-    durum.sayfa = "ana"
+    # Hoca bir sporcuyu açınca önce o sporcunun genel bakışı; sporcu kendi antrenman sayfasıyla başlar
+    durum.sayfa = "genel" if hasta and durum.kullanici["rol"] == vt.FIZYOTERAPIST else "ana"
+
+
+# Hocanın seçili sporcuya ait sayfaları (üstte sporcu başlığı ve sekmeler görünür)
+SPORCU_SAYFALARI = ("genel", "ana", "gecmis", "gun", "seans")
+
+
+def menu_ac(ad):
+    """Sol menü. Hoca genel sayfalara (Sporcularım, lig, sporcu ekle) geçince seçili sporcu bırakılır."""
+    if durum.kullanici["rol"] == vt.FIZYOTERAPIST and durum.get("hasta") is not None:
+        hasta_sec(None)
+    sayfa_ac(ad)
 
 
 def oturum_ac(kullanici, hatirla=False):
@@ -75,9 +87,8 @@ def oturum_ac(kullanici, hatirla=False):
     hatirla: tarayıcıya 30 günlük oturum çerezi yazılır."""
     durum.kullanici = kullanici
     if kullanici["rol"] == vt.FIZYOTERAPIST:
-        hastalar = vt.hastalari_getir(kullanici["id"])
-        hasta_sec(hastalar[0] if len(hastalar) == 1 else None)
-        durum.sayfa = "sporcular"  # hoca önce bütün sporcularının özetini görür
+        hasta_sec(None)
+        durum.sayfa = "sporcular"  # hoca önce bütün sporcularının özetini görür; sporcuyu oradan açar
     else:
         hasta_sec(kullanici)
     if hatirla:
@@ -97,16 +108,17 @@ def oturumu_kapat():
 
 
 def giris_ekrani():
+    """Giriş ekranı: solda uygulamanın tanıtımı, sağda giriş / üye ol kartı."""
     if durum.pop("cerez_sil", False):
         cerez_betigi("", 0)
-    st.markdown(ust_bant(), unsafe_allow_html=True)
-    _, orta, _ = st.columns([1, 2, 1])
-    with orta:
-        st.subheader("Hoş geldiniz")
-        st.caption("Seanslarınız hesabınıza kaydedilir; daha sonra giriş yaptığınızda eski raporlarınıza "
-                   "buradan ulaşabilirsiniz.")
+    st.write("")
+    tanitim, form = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+    tanitim.markdown(giris_tanitim(), unsafe_allow_html=True)
+    with form.container(border=True, key="giris_karti"):
+        st.markdown('<div class="giris-baslik"><b>Hoş geldiniz</b>'
+                    '<span>Hesabınıza giriş yapın ya da yeni hesap açın.</span></div>', unsafe_allow_html=True)
         giris, uyelik = st.tabs(["Giriş yap", "Üye ol"])
-        with giris, st.form("giris_formu"):
+        with giris, st.form("giris_formu", border=False):
             ad = st.text_input("Kullanıcı adı", autocomplete="username")
             parola = st.text_input("Parola", type="password", autocomplete="current-password")
             hatirla = st.checkbox("Beni hatırla", value=True,
@@ -118,27 +130,31 @@ def giris_ekrani():
                     oturum_ac(kullanici, hatirla)
                     st.rerun()
                 st.error("Kullanıcı adı ya da parola hatalı.")
-        with uyelik, st.form("uyelik_formu"):
-            rol = st.radio("Hesap türü", [vt.HASTA, vt.FIZYOTERAPIST], horizontal=True,
-                           format_func={vt.HASTA: "Sporcu", vt.FIZYOTERAPIST: "Spor hocası"}.get)
-            ad_soyad = st.text_input("Ad soyad", placeholder="Ör. Ayşe Yılmaz")
-            yeni_ad = st.text_input("Kullanıcı adı", placeholder="Ör. ayse.yilmaz", autocomplete="username",
-                                    help="Küçük harf, rakam, nokta ve alt çizgi; 3-30 karakter.")
-            yeni_parola = st.text_input("Parola", type="password", autocomplete="new-password",
-                                        help="En az 6 karakter.")
-            tekrar = st.text_input("Parola (tekrar)", type="password", autocomplete="new-password")
-            davet = st.text_input("Davet kodu (yalnızca spor hocası)", type="password",
-                                  help="Spor hocası hesabı yalnızca davet koduyla açılır. Sporcuların "
-                                       "bu alanı doldurması gerekmez.")
-            if st.form_submit_button("Üye ol", type="primary", icon=":material/person_add:", width="stretch"):
-                if yeni_parola != tekrar:
-                    st.error("Parolalar aynı değil.")
-                else:
-                    try:
-                        oturum_ac(vt.kullanici_olustur(yeni_ad, ad_soyad, yeni_parola, rol, davet), hatirla=True)
-                        st.rerun()
-                    except ValueError as e:
-                        st.error(str(e))
+        with uyelik:
+            # Hesap türü formun dışında: seçilince davet kodu alanı yalnızca spor hocasında görünsün
+            rol = st.segmented_control("Hesap türü", [vt.HASTA, vt.FIZYOTERAPIST], default=vt.HASTA,
+                                       format_func={vt.HASTA: "Sporcu", vt.FIZYOTERAPIST: "Spor hocası"}.get,
+                                       key="uyelik_rol", width="stretch") or vt.HASTA
+            with st.form("uyelik_formu", border=False):
+                ad_soyad = st.text_input("Ad soyad", placeholder="Ör. Ayşe Yılmaz")
+                yeni_ad = st.text_input("Kullanıcı adı", placeholder="Ör. ayse.yilmaz", autocomplete="username",
+                                        help="Küçük harf, rakam, nokta ve alt çizgi; 3-30 karakter.")
+                yeni_parola = st.text_input("Parola", type="password", autocomplete="new-password",
+                                            help="En az 6 karakter.")
+                tekrar = st.text_input("Parola (tekrar)", type="password", autocomplete="new-password")
+                davet = ""
+                if rol == vt.FIZYOTERAPIST:
+                    davet = st.text_input("Davet kodu", type="password",
+                                          help="Spor hocası hesabı yalnızca davet koduyla açılır.")
+                if st.form_submit_button("Üye ol", type="primary", icon=":material/person_add:", width="stretch"):
+                    if yeni_parola != tekrar:
+                        st.error("Parolalar aynı değil.")
+                    else:
+                        try:
+                            oturum_ac(vt.kullanici_olustur(yeni_ad, ad_soyad, yeni_parola, rol, davet), hatirla=True)
+                            st.rerun()
+                        except ValueError as e:
+                            st.error(str(e))
 
 
 if "kullanici" not in durum and not durum.get("cerez_denendi"):
@@ -207,7 +223,8 @@ def seans_ekle(sonuc, kaynak, video_ozeti="", tarih=None):
     plan = next((p for p in gun_plani(durum.surumler, durum.seanslar, bugun) if p["egz"] == sonuc.egzersiz), None)
     if kaynak == "Canlı kamera" and plan and plan["yapilan"] < plan["set"]:
         durum.sayfa = "dinlenme"
-        durum.dinlenme = {"egz": sonuc.egzersiz, "no": kayit["no"], "bitis": time.time() + DINLENME_SN}
+        sn = (durum.program.get(sonuc.egzersiz) or {}).get("dinlenme", DINLENME_SN)
+        durum.dinlenme = {"egz": sonuc.egzersiz, "no": kayit["no"], "bitis": time.time() + sn, "toplam": sn}
 
 
 def ana_sayfaya():
@@ -219,6 +236,7 @@ def sayfa_ac(ad):
     durum.sayfa = ad
     durum.secili = None
     durum.egzersiz = None
+    durum.pop("seans_kaynagi", None)
 
 
 def takvim_ay_degistir(adim):
@@ -267,27 +285,75 @@ def son_seansi_ac(sporcu, no):
     seans_goster(no)
 
 
+def sporcuya_git(sporcu, sayfa):
+    """Panodaki satırdan sporcuyu seçip ilgili sayfasını açar (sol menüden ayrıca seçmek gerekmesin)."""
+    hasta_sec(sporcu)
+    sayfa_ac(sayfa)
+
+
 def hasta_listeden_secildi():
     hasta_sec(durum.hasta_listesi.get(durum.hasta_secimi))
 
 
-def program_kaydet(egz, asagi, yukari, hedef, sure, gunler, setler):
+PANEL_ANAHTARLARI = ("pa", "py", "ph", "ps", "pg", "pset", "pdin", "ptal")
+
+
+def panel_sifirla(egz):
+    """Program panelinin bu egzersizdeki girişlerini unutur; panel kayıtlı değerlerle yeniden açılır."""
+    for k in PANEL_ANAHTARLARI:
+        durum.pop(f"{k}_{hasta['id']}_{egz}", None)
+
+
+def program_tazele():
+    durum.program = vt.program_getir(kullanici["id"], hasta["id"])
+    durum.surumler = vt.program_surumleri(kullanici["id"], hasta["id"])
+    durum.pop(f"tablo_{hasta['id']}", None)  # program tablosu kayıtlı programdan yeniden çizilsin
+
+
+def program_kaydet(egz, asagi, yukari, hedef, sure, gunler, setler, dinlenme, talimat=None):
     try:
-        vt.program_kaydet(kullanici["id"], hasta["id"], egz, asagi, yukari, hedef, sure, gunler, setler)
+        vt.program_kaydet(kullanici["id"], hasta["id"], egz, asagi, yukari, hedef, sure, gunler, setler, dinlenme,
+                          talimat)
     except ValueError as e:
         st.toast(str(e), icon=":material/warning:")
         return
-    durum.program = vt.program_getir(kullanici["id"], hasta["id"])
-    durum.surumler = vt.program_surumleri(kullanici["id"], hasta["id"])
+    program_tazele()
     st.toast(f"{EGZERSIZ_ADLARI[egz]}, {hasta['ad_soyad']} adlı sporcunun programına kaydedildi.", icon=":material/check_circle:")
 
 
 def programdan_cikar(egz):
     vt.programdan_cikar(kullanici["id"], hasta["id"], egz)
-    durum.program = vt.program_getir(kullanici["id"], hasta["id"])
-    durum.surumler = vt.program_surumleri(kullanici["id"], hasta["id"])
-    for k in ("pa", "py", "ph", "ps", "pg", "pset"):
-        durum.pop(f"{k}_{hasta['id']}_{egz}", None)  # panel varsayılan değerlere dönsün
+    program_tazele()
+    panel_sifirla(egz)  # panel varsayılan değerlere dönsün
+    st.toast(f"{EGZERSIZ_ADLARI[egz]} programdan çıkarıldı.", icon=":material/playlist_remove:")
+
+
+@st.dialog("Programdan çıkarılsın mı?")
+def cikarma_onayi(egzersizler):
+    """Programdan çıkarma geri alınamaz bir işlem gibi algılanmasın diye önce onay ister."""
+    adlar = ", ".join(EGZERSIZ_ADLARI[e] for e in egzersizler)
+    st.write(f"**{adlar}**, {hasta['ad_soyad']} adlı sporcunun programından çıkarılacak. "
+             "Geçmiş seansları silinmez; bugünden sonraki günlerde bu egzersiz planda görünmez.")
+    c1, c2 = st.columns(2)
+    if c1.button("Evet, çıkar", type="primary", width="stretch"):
+        for e in egzersizler:
+            programdan_cikar(e)
+        durum.pop(f"tablo_{hasta['id']}", None)
+        st.rerun()
+    if c2.button("Vazgeç", width="stretch"):
+        st.rerun()
+
+
+@st.dialog("Sporcu listeden çıkarılsın mı?")
+def sporcu_cikarma_onayi(sporcu):
+    st.write(f"**{sporcu['ad_soyad']}** listenizden çıkarılacak ve programı kapanacak. Sporcunun hesabı ve "
+             "seansları silinmez; tekrar eklemek için yeni istek göndermeniz gerekir.")
+    c1, c2 = st.columns(2)
+    if c1.button("Evet, çıkar", type="primary", width="stretch"):
+        hastayi_cikar(sporcu["id"])
+        st.rerun()
+    if c2.button("Vazgeç", width="stretch"):
+        st.rerun()
 
 
 def program_metni(p):
@@ -313,6 +379,13 @@ def seans_goster(no):
     durum.egzersiz = None
     durum.sayfa = "seans"
     durum.kaydir = True  # sayfa aşağıdaysa sonucun başına çık
+    durum.pop("seans_kaynagi", None)
+
+
+def bildirimden_seans_ac(no):
+    """Genel bakıştaki bildirimden seans açılır; geri dönüş genel bakışa olur."""
+    seans_goster(no)
+    durum.seans_kaynagi = "genel"
 
 
 def secili_seans():
@@ -420,11 +493,12 @@ def profil_ac():
 
 def gecmis_sayfasi():
     """Seans geçmişi: ay takvimi (antrenman günleri doğruluğa göre renkli) + o ayın seans kartları."""
-    kimin = f"{hasta['ad_soyad']} adlı sporcunun seansları" if fizyo else "Takvimde antrenman yaptığınız günler renkli görünür"
-    st.markdown(sayfa_basligi("Seans geçmişi", kimin), unsafe_allow_html=True)
+    if not fizyo:  # hocada sporcunun adı ve sekmeler zaten üstte
+        st.markdown(sayfa_basligi("Seans geçmişi", "Takvimde antrenman yaptığınız günler renkli görünür"),
+                    unsafe_allow_html=True)
     if not durum.seanslar:
-        st.markdown(bos_durum("takvim", "Henüz seans yok", "İlk antrenmanını yaptığında takvimin burada "
-                              "dolmaya başlar; her günün planını ve seanslarını buradan görürsün."), unsafe_allow_html=True)
+        st.markdown(bos_durum("takvim", "Henüz seans yok", "İlk antrenmanınızı yaptığınızda takviminiz burada "
+                              "dolmaya başlar; her günün planını ve seanslarını buradan görürsünüz."), unsafe_allow_html=True)
         return
     bugun = datetime.now().date()
     tarihli = [(datetime.strptime(k["saat"], "%d.%m.%Y %H:%M"), k) for k in durum.seanslar]
@@ -466,11 +540,6 @@ def gecmis_sayfasi():
                                 on_click=gun_ac, args=(datetime(yil, ay, gun).date(),))
     st.markdown(takvim_lejant(bool(durum.surumler)), unsafe_allow_html=True)
 
-    if bu_ay:
-        tekrar = sum(k["toplam_tekrar"] for _, k in bu_ay)
-        dogru = round(sum(k["toplam_tekrar"] * k["dogru_orani"] / 100 for _, k in bu_ay))
-        st.markdown(ay_ozeti(len(bu_ay), len(gunler), tekrar, 100 * dogru / tekrar if tekrar else 0),
-                    unsafe_allow_html=True)
 
 
 
@@ -494,36 +563,84 @@ def gun_sayfasi():
     st.markdown(sayfa_basligi(f"{secili.day} {AYLAR[secili.month - 1]} {secili.year}",
                               goreli + (f" · {hasta['ad_soyad']}" if fizyo else "")), unsafe_allow_html=True)
     plan = gun_plani(durum.surumler, durum.seanslar, secili) if durum.surumler else []
+    gunun = sorted(((datetime.strptime(k["saat"], "%d.%m.%Y %H:%M"), k) for k in durum.seanslar
+                    if datetime.strptime(k["saat"], "%d.%m.%Y %H:%M").date() == secili), key=lambda x: x[0])
+
+    # 1) Plan: spor hocasının istediği ve ne kadarının yapıldığı (yalnızca özet satırları)
     if plan:
         yapilan, toplam = sum(p["yapilan"] for p in plan), sum(p["set"] for p in plan)
-        kim = "Spor hocanızın bu gün için planı" if not fizyo else "Bu gün için atadığınız plan"
-        st.markdown(f'<p class="bolum-baslik">{kim} · {yapilan}/{toplam} set</p><div class="gun-plan">'
+        kim = "Spor hocanızın planı" if not fizyo else "Atadığınız plan"
+        st.markdown(f'<p class="bolum-baslik">{kim} · {yapilan}/{toplam} set tamamlandı</p><div class="gun-plan">'
                     + "".join(plan_satiri(p, KART_BILGI.get(p["egz"], (EGZERSIZ_ADLARI[p["egz"]],))[0],
                                           secili < bugun, genis=True) for p in plan) + "</div>",
                     unsafe_allow_html=True)
     elif durum.surumler:
+        st.markdown('<p class="bolum-baslik">Plan</p>', unsafe_allow_html=True)
         st.caption("Bu gün için planlanmış egzersiz yok; dinlenme günü.")
 
-    gunun = sorted(((datetime.strptime(k["saat"], "%d.%m.%Y %H:%M"), k) for k in durum.seanslar
-                    if datetime.strptime(k["saat"], "%d.%m.%Y %H:%M").date() == secili), key=lambda x: x[0], reverse=True)
-    st.markdown(f'<p class="bolum-baslik">Seanslar · {len(gunun)}</p>', unsafe_allow_html=True)
+    # 2) Yapılanlar: o gün gerçekten kaydedilen antrenmanlar
+    baslik = "Yapılan antrenmanlar" if fizyo else "Antrenmanlarım"
+    st.markdown(f'<p class="bolum-baslik" style="margin-top:1.4rem">{baslik} · {len(gunun)}</p>', unsafe_allow_html=True)
     if not gunun:
-        st.caption("Bu günde kayıtlı seans yok." if secili <= bugun else "Bu gün henüz gelmedi.")
+        st.caption("Bu günde kayıtlı antrenman yok." if secili <= bugun else "Bu gün henüz gelmedi.")
         return
+    seans_kartlari(gunun, planlar={p["egz"]: p for p in plan} if durum.surumler else None)
+
+
+def seans_kartlari(liste, planlar=None):
+    """Antrenman kartları (3 sütun); tıklanınca seans açılır. Her kart üç satır:
+      1) egzersiz ve saat (+ hoca notu varsa),
+      2) planlıysa ne sayıldığı: "1. set tamamlandı ✓" / "Yarım set · hedef 10 tekrar" / "Ekstra set" / "Plan dışı",
+      3) gerçek sayılar: "8 tekrar: 6 doğru · 2 hatalı" (yüzde yok; neyin oranı olduğu karışmasın).
+    planlar: {egzersiz: o günün plan kaydı}; liste eskiden yeniye sıralı olmalı (ilk hedefe ulaşanlar planlı set)."""
+    planlar = planlar or {}
+    sayilan = {}
     sutunlar = st.columns(3, gap="small")
-    for i, (t, k) in enumerate(gunun):
-        baslik = KART_BILGI.get(k["egzersiz"], (EGZERSIZ_ADLARI.get(k["egzersiz"], k["egzersiz"]),))[0]
-        oran = k["dogru_orani"]
-        renk = "green" if oran >= 80 else "orange" if oran >= 50 else "red"
-        yuzde = f":{renk}[**%{oran:.0f}**]" if k["toplam_tekrar"] else ":gray[—]"
-        sutunlar[i % 3].button(f"**{baslik}**{' · notlu' if k['not'] else ''}  \n"
-                               f"{t:%H:%M}  \n{k['toplam_tekrar']} tekrar · {yuzde} doğru",
-                               key=f"seans_{k['no']}", width="stretch", on_click=seans_goster, args=(k["no"],))
-
-
+    for i, (t, k) in enumerate(liste):
+        egz, tekrar = k["egzersiz"], k["toplam_tekrar"]
+        ad = KART_BILGI.get(egz, (EGZERSIZ_ADLARI.get(egz, egz),))[0]
+        dogru = round(tekrar * k["dogru_orani"] / 100)
+        hatali = tekrar - dogru
+        satirlar = [f"**{ad}** · {t:%H:%M}" + (" · :blue[hoca notu var]" if k["not"] else "")]
+        if planlar:
+            p = planlar.get(egz)
+            if p is None:
+                satirlar.append(":gray[Plan dışı]")
+            elif tekrar == 0:
+                satirlar.append(":gray[**Tekrar yapılmadı**]")
+            elif tekrar >= max(p["hedef"], 1) and sayilan.get(egz, 0) < p["set"]:
+                sayilan[egz] = sayilan.get(egz, 0) + 1
+                satirlar.append(f":green[**{sayilan[egz]}. set tamamlandı ✓**]")
+            elif tekrar >= max(p["hedef"], 1):
+                satirlar.append(":blue[**Ekstra set**]")
+            else:
+                satirlar.append(f":orange[**Yarım set**] · hedef {p['hedef']} tekrar")
+        if tekrar:
+            satirlar.append(f"{tekrar} tekrar: :green[{dogru} doğru] · " + (f":red[{hatali} hatalı]" if hatali else "0 hatalı"))
+        elif not planlar:  # planlıyken durum satırı ("Tekrar yapılmadı") zaten söylüyor
+            satirlar.append(":gray[Hiç tekrar sayılmadı]")
+        sutunlar[i % 3].button("  \n".join(satirlar), key=f"seans_{k['no']}", width="stretch",
+                               on_click=seans_goster, args=(k["no"],))
 
 
 AGRI_ADLARI = ["Ağrı yok", "Hafif ağrı", "Belirgin ağrı"]
+
+
+def not_bolumu(kayit):
+    """Spor hocasının notu: hoca yazar (PDF'e girer), sporcu okur. Not yoksa sporcuya kısa bir satır."""
+    if fizyo:
+        with st.form(key=f"not_formu_{kayit['no']}", border=True):
+            st.markdown("**Spor hocasının notu** · sporcu görür, PDF raporuna eklenir")
+            not_alani = st.text_area("Not", value=kayit["not"], height=90, label_visibility="collapsed",
+                                     placeholder="Ör. 3. tekrardan sonra gövde öne eğildi; tempoyu düşür.")
+            if st.form_submit_button("Notu kaydet", type="primary", icon=":material/save:"):
+                vt.seans_notu_kaydet(kullanici["id"], kayit["no"], not_alani)
+                kayit["not"] = not_alani.strip()
+                st.toast("Not kaydedildi; PDF raporuna eklendi.", icon=":material/check_circle:")
+                st.rerun()
+    elif kayit["not"]:
+        st.markdown(f'<div class="hoca-notu"><span>Spor hocanızın notu</span><p>{escape(kayit["not"])}</p></div>',
+                    unsafe_allow_html=True)
 
 
 def geri_bildirim_bolumu(kayit):
@@ -541,7 +658,7 @@ def geri_bildirim_bolumu(kayit):
     with st.form(key=f"geri_bildirim_{kayit['no']}", border=True):
         st.markdown("**Bu seans nasıldı?** Spor hocanız bildiriminizi görür.")
         c1, c2 = st.columns([3, 2], gap="medium")
-        zorlanma = c1.slider("Ne kadar zorlandın?", 1, 10, 5,
+        zorlanma = c1.slider("Ne kadar zorlandınız?", 1, 10, 5,
                              help="1 = çok kolay, 5 = orta, 8 = zor, 10 = son gücümle (RPE ölçeği)")
         agri = c2.radio("Ağrı hissettin mi?", [0, 1, 2], format_func=lambda a: AGRI_ADLARI[a].replace(" ağrı", ""),
                         horizontal=True)
@@ -562,30 +679,41 @@ def sporcular_sayfasi():
     """Hocanın panosu: her sporcunun bu haftaki plana uyumu, son antrenmanı, formu ve ağrı/zorlanma bildirimi.
     Dikkat isteyenler (belirgin ağrı, 2+ kaçırılan gün, 7 gündür antrenman yok) üstte ve kırmızı çerçeveli."""
     st.markdown(sayfa_basligi("Sporcularım", "Bu haftanın özeti · dikkat isteyen sporcular üstte"), unsafe_allow_html=True)
-    bekleyen = vt.istekleri_getir(kullanici["id"])
     ozetler = vt.sporcu_ozetleri(kullanici["id"])
     if not ozetler:
         st.markdown(bos_durum("grup", "Henüz sporcunuz yok",
-                              "Sol menüdeki Sporcu ekle bölümünden sporcunun kullanıcı adını yazıp istek gönderin. "
-                              "Sporcu onaylayınca burada görünür."), unsafe_allow_html=True)
-        if bekleyen:
-            st.caption("Onay bekleyen: " + ", ".join(b["ad_soyad"] for b in bekleyen))
+                              "Sporcunun kullanıcı adıyla istek gönderin; sporcu onaylayınca burada görünür."),
+                    unsafe_allow_html=True)
+        st.button("Sporcu ekle", icon=":material/person_add:", type="primary", on_click=menu_ac, args=("davet",))
         return
     bugun = datetime.now().date()
     pazartesi = bugun - timedelta(days=bugun.weekday())
+    # Bu ziyarette "Yeni" etiketi: hocanın panoya önceki bakışından sonra gelen bildirimler
+    if "pano_onceki" not in durum:
+        durum.pano_onceki = vt.pano_bakisi(kullanici["id"], yeni=True)
+    onceki = datetime.fromisoformat(durum.pano_onceki) if durum.pano_onceki else None
     satirlar = []
     for o in ozetler:
         yapilan, planli, kacti = uyum(o["surumler"], o["seanslar"], pazartesi, bugun)
         son7 = [k for k in o["seanslar"] if (bugun - datetime.strptime(k["saat"], "%d.%m.%Y %H:%M").date()).days < 7]
         agri = max([k["agri"] or 0 for k in son7 if k["agri"] is not None], default=None)
         zorlanmalar = [k["zorlanma"] for k in son7 if k["zorlanma"] is not None]
+        en_zor = max(zorlanmalar, default=None)  # ortalama tek kötü günü gizlemesin
         tekrar = sum(k["toplam_tekrar"] for k in o["seanslar"])
         form = sum(k["toplam_tekrar"] * k["dogru_orani"] for k in o["seanslar"]) / tekrar if tekrar else None
         son = datetime.strptime(o["son_seans"]["saat"], "%d.%m.%Y %H:%M").date() if o["son_seans"] else None
         hareketsiz = son is None or (bugun - son).days >= 7
-        uyari = agri == 2 or kacti >= 2 or (hareketsiz and bool(o["surumler"]))
+        nedenler = []  # ağrı ve zorlanma Bildirim sütununda; burada yalnızca devamla ilgili uyarılar
+        if kacti >= 2:
+            nedenler.append(f"Bu hafta {kacti} gün kaçırdı")
+        if hareketsiz and o["surumler"]:
+            nedenler.append("7+ gündür antrenman yok")
+        yeni = onceki is not None and any(
+            (k["agri"] or k["zorlanma"] is not None or k["sporcu_notu"])
+            and datetime.strptime(k["saat"], "%d.%m.%Y %H:%M") > onceki for k in son7)
         satirlar.append(dict(o=o, yapilan=yapilan, planli=planli, kacti=kacti, agri=agri, form=form, son=son,
-                             zorlanma=sum(zorlanmalar) / len(zorlanmalar) if zorlanmalar else None, uyari=uyari))
+                             zorlanma=en_zor, nedenler=nedenler, yeni=yeni,
+                             uyari=bool(nedenler) or bool(agri) or (en_zor is not None and en_zor >= 8)))
     satirlar.sort(key=lambda r: (not r["uyari"], r["o"]["sporcu"]["ad_soyad"].lower()))
 
     toplam_yapilan, toplam_planli = sum(r["yapilan"] for r in satirlar), sum(r["planli"] for r in satirlar)
@@ -594,19 +722,54 @@ def sporcular_sayfasi():
                 f'<div class="ayar-hucre"><span>Bu hafta plana uyum</span><b>'
                 f'{"%" + format(100 * toplam_yapilan / toplam_planli, ".0f") if toplam_planli else "—"}</b></div>'
                 f'<div class="ayar-hucre"><span>Dikkat isteyen</span><b>{sum(r["uyari"] for r in satirlar)}</b></div>'
-                f'<div class="ayar-hucre"><span>Onay bekleyen istek</span><b>{len(bekleyen)}</b></div></div>',
-                unsafe_allow_html=True)
-    oranlar = [2.6, 1.4, 1.2, 1.0, 1.7, 0.8]
+                '</div>', unsafe_allow_html=True)
+    # Filtre (Tümü / Dikkat isteyen) ve arama. Arama tarayıcıda, yazdıkça satırları süzer (Enter beklemez).
+    dikkat_sayi = sum(r["uyari"] for r in satirlar)
+    filtre, ara = st.columns([2, 3], vertical_alignment="center")
+    secim = filtre.segmented_control(
+        "Filtre", ["tum", "dikkat"], default="tum", key="pano_filtre", label_visibility="collapsed",
+        format_func=lambda f: f"Tümü · {len(satirlar)}" if f == "tum" else f"Dikkat isteyen · {dikkat_sayi}")
+    ara.text_input("Sporcu ara", key="pano_ara", placeholder="Sporcu ara: ad ya da kullanıcı adı",
+                   label_visibility="collapsed", icon=":material/search:")
+    if secim == "dikkat":
+        satirlar = [r for r in satirlar if r["uyari"]]
+    if not satirlar:
+        st.caption("Dikkat isteyen sporcu yok.")
+        return
+    components.html("""<script>
+        const d = window.parent.document;
+        const kucuk = s => (s || "").toLocaleLowerCase("tr");
+        function suz() {
+            const kutu = d.querySelector('input[aria-label="Sporcu ara"]');
+            if (!kutu) return;
+            if (!kutu.dataset.bagli) { kutu.dataset.bagli = "1"; kutu.addEventListener("input", suz); }
+            const aranan = kucuk(kutu.value.trim());
+            let gorunen = 0;
+            d.querySelectorAll('[class*="st-key-pano_satir_"]').forEach(satir => {
+                const ad = satir.querySelector("[data-ara]");
+                const uyar = !aranan || kucuk(ad ? ad.dataset.ara : satir.innerText).includes(aranan);
+                satir.style.display = uyar ? "" : "none";
+                if (uyar) gorunen++;
+            });
+            const bos = d.querySelector(".pano-bos");
+            if (bos) bos.style.display = gorunen ? "none" : "block";
+        }
+        setInterval(suz, 300);
+    </script>""", height=0)
+    oranlar = [2.6, 1.3, 1.1, 0.9, 1.8, 0.8]
     bas = st.columns(oranlar, gap="small")
-    for sutun, ad in zip(bas, ["Sporcu", "Bu hafta", "Son antrenman", "Form", "Bildirim", ""]):
+    for sutun, ad in zip(bas, ["Sporcu", "Bu hafta", "Son antrenman", "Doğru form", "Bildirim", ""]):
         sutun.markdown(f'<div class="pano-bas">{ad}</div>', unsafe_allow_html=True)
     for r in satirlar:
         sp = r["o"]["sporcu"]
         with st.container(key=f"pano_satir_{sp['id']}{'-uyari' if r['uyari'] else ''}"):
             c = st.columns(oranlar, gap="small", vertical_alignment="center")
             harfler = "".join(p[0] for p in sp["ad_soyad"].split()[:2])
-            c[0].markdown(f'<div class="pano-kisi"><i>{escape(harfler)}</i><div><b>{escape(sp["ad_soyad"])}</b>'
-                          f'<small>@{escape(sp["kullanici_adi"])}</small></div></div>', unsafe_allow_html=True)
+            neden = (f'<span class="pano-neden">{escape(" · ".join(r["nedenler"]))}</span>' if r["nedenler"] else "")
+            ara_metni = escape(f'{sp["ad_soyad"]} {sp["kullanici_adi"]}', quote=True)
+            c[0].markdown(f'<div class="pano-kisi" data-ara="{ara_metni}"><i>{escape(harfler)}</i>'
+                          f'<div><b>{escape(sp["ad_soyad"])}</b>'
+                          f'<small>@{escape(sp["kullanici_adi"])}</small>{neden}</div></div>', unsafe_allow_html=True)
             if r["planli"]:
                 yuzde = 100 * r["yapilan"] / r["planli"]
                 renk = "#58CC02" if yuzde >= 80 else "#FF9600" if yuzde >= 50 else "#FF4B4B"
@@ -621,21 +784,19 @@ def sporcular_sayfasi():
                           unsafe_allow_html=True)
             c[3].markdown(f'<div class="pano-hucre"><b>{"%" + format(r["form"], ".0f") if r["form"] is not None else "—"}</b>'
                           f'<small>son 14 gün</small></div>', unsafe_allow_html=True)
-            etiketler = []
+            etiketler = ['<span class="etiket yeni">Yeni</span>'] if r["yeni"] else []
             if r["agri"] == 2:
                 etiketler.append('<span class="etiket kirmizi">Belirgin ağrı</span>')
             elif r["agri"] == 1:
                 etiketler.append('<span class="etiket turuncu">Hafif ağrı</span>')
             if r["zorlanma"] is not None:
                 sinif = "kirmizi" if r["zorlanma"] >= 8 else "gri"
-                etiketler.append(f'<span class="etiket {sinif}">Zorlanma {r["zorlanma"]:.0f}/10</span>')
+                etiketler.append(f'<span class="etiket {sinif}">Zorlanma {r["zorlanma"]}/10</span>')
             c[4].markdown(" ".join(etiketler) or '<span class="etiket gri">Bildirim yok</span>', unsafe_allow_html=True)
-            son = r["o"]["son_seans"]
-            c[5].button("Son seans", key=f"pano_ac_{sp['id']}", width="stretch", disabled=son is None,
-                        help="Sporcunun en son seansını açar" if son else "Henüz seans yok",
-                        on_click=son_seansi_ac, args=(sp, son["no"] if son else None))
-    if bekleyen:
-        st.caption("Onay bekleyen istekler: " + ", ".join(b["ad_soyad"] for b in bekleyen))
+            c[5].button("Aç", key=f"pano_ac_{sp['id']}", icon=":material/chevron_right:", icon_position="right",
+                        width="stretch", help="Genel bakış, program ve seans geçmişi",
+                        on_click=sporcuya_git, args=(sp, "genel"))
+    st.markdown('<p class="pano-bos" style="display:none">Aramaya uyan sporcu yok.</p>', unsafe_allow_html=True)
 
 
 def kutlama_verisi(kayit):
@@ -651,7 +812,15 @@ def kutlama_verisi(kayit):
     else:
         baslik = "Seans kaydedildi"
     puan = (SET_PUANI + (FORM_BONUSU if kayit["dogru_orani"] >= 90 else 0)) if tam else 0
+    if puan and not fizyo and not vt.lig_gorunurluk(kullanici["id"]):
+        puan = 0  # ligde görünmeyen sporcuya puan gösterilmez
     return baslik, f"{ad} · {kayit['toplam_tekrar']} tekrar · %{kayit['dogru_orani']:.0f} doğru form", puan, tam or not plan
+
+
+def bugune_basla(egz):
+    """Antrenman sayfasındaki "Antrenmana başla": sıradaki egzersiz seçilir ve kamera geri sayımla açılır."""
+    durum.egzersiz = egz
+    durum.otomatik_baslat = True
 
 
 def sonraki_set():
@@ -692,7 +861,7 @@ def dinlenme_sayfasi():
     ses = st.container(key="ses_alani").empty()
     while True:
         kalan = int(round(d["bitis"] - time.time()))
-        halka.markdown(dinlenme_halkasi(max(kalan, 0), DINLENME_SN), unsafe_allow_html=True)
+        halka.markdown(dinlenme_halkasi(max(kalan, 0), d.get("toplam", DINLENME_SN)), unsafe_allow_html=True)
         if kalan <= 0:
             if not d.get("bip"):
                 d["bip"] = True
@@ -710,7 +879,8 @@ def foto_buyut():
 def profil_sayfasi(rol_adi):
     """İsme tıklayınca açılan Profilim sayfası: fotoğraf, kişisel bilgiler, parola.
     Kullanıcı adı ve hesap türü değiştirilemez (hoca sporcuyu kullanıcı adıyla ekler)."""
-    st.markdown('<p class="bolum-baslik">Profilim</p>', unsafe_allow_html=True)
+    st.markdown(sayfa_basligi("Profilim", "Hesap bilgileriniz, fotoğrafınız ve güvenlik ayarlarınız"),
+                unsafe_allow_html=True)
     foto_var = vt.profil_foto_yolu(kullanici["id"]) is not None
 
     # Üst kart: büyük fotoğraf + ad + bağlantılar + fotoğraf yükleme
@@ -802,44 +972,14 @@ with st.sidebar:
                 unsafe_allow_html=True)
     hesap, cikis = st.columns([5, 1], gap="small", vertical_alignment="center")
     hesap.button(f"**{kullanici['ad_soyad']}**  \n{rol_adi}", key="profil_dugme",
-                 width="stretch", disabled=durum.canli, on_click=profil_ac, help="Profilim",
+                 width="stretch", disabled=durum.canli, on_click=profil_ac,
                  type="primary" if durum.sayfa == "profil" else "secondary")
     cikis.button("", key="cikis_dugme", icon=":material/logout:", help="Çıkış yap", disabled=durum.canli,
                  on_click=oturumu_kapat)
     if mesaj := durum.pop("hesap_mesaji", None):
         st.toast(mesaj, icon=":material/check_circle:")
 
-    if fizyo:  # hastalarım: seç / ekle / çıkar
-        hastalar = vt.hastalari_getir(kullanici["id"])
-        if hastalar:
-            durum.hasta_listesi = {h["id"]: h for h in hastalar}
-            durum.hasta_secimi = hasta["id"] if hasta and hasta["id"] in durum.hasta_listesi else None
-            st.selectbox("Sporcu", list(durum.hasta_listesi), key="hasta_secimi",
-                         format_func=lambda i: f"{durum.hasta_listesi[i]['ad_soyad']} "
-                                               f"(@{durum.hasta_listesi[i]['kullanici_adi']})",
-                         placeholder="Sporcu seçin", on_change=hasta_listeden_secildi, disabled=durum.canli)
-        with st.popover("Sporcu ekle / çıkar", icon=":material/group_add:", width="stretch", disabled=durum.canli):
-            st.text_input("Sporcunun kullanıcı adı", key="yeni_hasta", placeholder="Ör. ayse.yilmaz",
-                          help="Sporcu önce kendisi 'Sporcu' olarak üye olur, kullanıcı adını size söyler.")
-            st.button("İstek gönder", icon=":material/person_add:", on_click=hasta_ekle_formu, type="primary")
-            st.caption("Sporcu isteği onaylayınca listenize eklenir. Her sporcunun tek spor hocası olur.")
-            if durum.get("hasta_hatasi"):
-                st.error(durum.pop("hasta_hatasi"))
-            bekleyen = vt.istekleri_getir(kullanici["id"])
-            if bekleyen:
-                st.divider()
-                st.markdown("**Onay bekleyen istekler**")
-                for b in bekleyen:
-                    c1, c2 = st.columns([3, 1], vertical_alignment="center")
-                    c1.markdown(f"{escape(b['ad_soyad'])}  \n<small>@{escape(b['kullanici_adi'])}</small>",
-                                unsafe_allow_html=True)
-                    c2.button("İptal", key=f"istek_iptal_{b['id']}", type="tertiary",
-                              on_click=vt.istek_iptal, args=(kullanici["id"], b["id"]))
-            if hasta:
-                st.divider()
-                st.button(f"{hasta['ad_soyad']} adlı sporcuyu listemden çıkar", icon=":material/person_remove:",
-                          on_click=hastayi_cikar, args=(hasta["id"],))
-                st.caption("Sporcunun hesabı ve seansları silinmez; yalnızca listenizden çıkar.")
+    if fizyo:  # hoca: sporcu seçimi Sporcularım sayfasından yapılır; menüde yalnızca üç sayfa
         st.divider()
     else:
         for istek in vt.istekleri_getir(kullanici["id"]):  # hocadan gelen bağlantı isteği: sporcu onaylar
@@ -862,18 +1002,25 @@ with st.sidebar:
                         f'spor hocanıza verin.</small></div>', unsafe_allow_html=True)
 
     ana_gorunum = durum.sayfa == "ana" or durum.canli
-    etkin = "gecmis" if durum.sayfa in ("seans", "gun") else durum.sayfa  # gün ve seans, geçmişin altında
-    menu = ([("sporcular", "Sporcularım", ":material/groups:")] if fizyo else []) + [
-            ("ana", "Program" if fizyo else "Antrenman", ":material/assignment:" if fizyo else ":material/fitness_center:"),
-            ("gecmis", "Seans geçmişi", ":material/calendar_month:"),
-            ("rozetler", "Rozetler", ":material/military_tech:"),
-            ("lig", "Haftalık lig", ":material/leaderboard:")]
+    if fizyo:
+        # Hoca menüsü sade: sporcu sayfaları (genel bakış, program, geçmiş) Sporcularım'ın altında açılır
+        etkin = "sporcular" if durum.sayfa in SPORCU_SAYFALARI else durum.sayfa
+        bekleyen_sayi = len(vt.istekleri_getir(kullanici["id"]))
+        menu = [("sporcular", "Sporcularım", ":material/groups:"),
+                ("lig", "Haftalık lig", ":material/leaderboard:"),
+                ("davet", "Sporcu ekle" + (f" · {bekleyen_sayi} bekliyor" if bekleyen_sayi else ""),
+                 ":material/person_add:")]
+    else:
+        etkin = "gecmis" if durum.sayfa in ("seans", "gun") else durum.sayfa  # gün ve seans, geçmişin altında
+        menu = [("ana", "Antrenman", ":material/fitness_center:"),
+                ("gecmis", "Seans geçmişi", ":material/calendar_month:"),
+                ("rozetler", "Rozetler", ":material/military_tech:"),
+                ("lig", "Haftalık lig", ":material/leaderboard:")]
     with st.container(key="menu"):
         for ad, etiket, simge in menu:
-            hasta_gerekli = ad in ("ana", "gecmis", "rozetler") and hasta is None and fizyo
             st.button(etiket, key=f"menu_{ad}", icon=simge, width="stretch",
                       type="primary" if ad == etkin and not durum.canli else "secondary",
-                      disabled=durum.canli or hasta_gerekli, on_click=sayfa_ac, args=(ad,))
+                      disabled=durum.canli, on_click=menu_ac, args=(ad,))
     egzersiz = durum.egzersiz
     asagi = yukari = None
     program = durum.program.get(egzersiz) if egzersiz else None  # bu egzersiz hastaya atanmış mı
@@ -885,10 +1032,21 @@ with st.sidebar:
         _, asagi, yukari = EGZERSIZLER[egzersiz]
         if program:
             asagi, yukari = program["asagi"], program["yukari"]
-    st.divider()
 
 
 # ---------------- Ana alan ----------------
+_konum = (durum.sayfa, durum.get("secili"), str(durum.get("takvim_gun")), (hasta or {}).get("id"))
+if durum.get("son_konum") != _konum:  # başka sayfaya geçildi: önceki kaydırma konumunda kalmasın
+    durum.son_konum = _konum
+    durum.kaydirma_sayaci = durum.get("kaydirma_sayaci", 0) + 1
+    # Sayaç betiği her geçişte farklı yapar; aynı içerikte Streamlit iframe'i yeniden çalıştırmaz
+    components.html(f"""<script>
+        // geçiş {durum.kaydirma_sayaci}: içerik yerleşirken birkaç kez en üste al
+        const yukari = () => {{ const d = window.parent.document;
+            const m = d.querySelector('[data-testid="stMain"]') || d.querySelector('section.main');
+            if (m) m.scrollTo({{top: 0}}); window.parent.scrollTo(0, 0); }};
+        [0, 150, 400, 800, 1300].forEach(t => setTimeout(yukari, t));
+    </script>""", height=0)
 
 if durum.sayfa == "profil" and not durum.canli:
     profil_sayfasi(rol_adi)
@@ -905,48 +1063,144 @@ def egzersiz_sec(ad):
 
 
 def program_paneli(egz):
-    """Fizyoterapistin ana alanı: seçilen egzersizi hastaya atar ve ayarlarını belirler.
-    Fizyoterapist kayıt yapmaz; kamera/video bölümü yalnızca hastada vardır."""
-    p = durum.program.get(egz)
+    """Programdaki bir egzersizin ayarları: eşikler, dinlenme, süre sınırı ve sporcuya talimat.
+    Gün, set ve tekrar yalnızca program tablosundan değişir (aynı bilgi iki yerde düzenlenmesin)."""
+    p = durum.program[egz]
     _, v_asagi, v_yukari = EGZERSIZLER[egz]
-    d = p or {"asagi": int(v_asagi), "yukari": int(v_yukari), "hedef": 10, "sure": 0, "gunler": [0, 2, 4], "set": 3}
     k = f"{hasta['id']}_{egz}"
-    kutu = st.container(border=True)
-    sol, sag = kutu.columns([3, 2], gap="medium")
-    sag.markdown(nasil_durmali(egz), unsafe_allow_html=True)
-    with sol:
-        durum_yazisi = "Programda" if p else "Programda değil"
-        st.markdown(f"**{escape(EGZERSIZ_ADLARI[egz])}** · {escape(hasta['ad_soyad'])} için program  \n"
-                    f"<small>{durum_yazisi} · İzlenen: {escape(IZLENEN_ACI[egz])}</small>", unsafe_allow_html=True)
-        gunler = st.pills("Antrenman günleri", list(range(7)), selection_mode="multi", default=d["gunler"],
-                          format_func=lambda g: GUN_KISA[g], key=f"pg_{k}",
-                          help="Sporcu bu egzersizi seçilen günlerde yapar; Antrenman sayfasında o günün planı görünür.")
-        c1, c2, c3 = st.columns(3)
-        setler = c1.number_input("Set sayısı", 1, 10, int(d["set"]), key=f"pset_{k}",
-                                 help="Her set ayrı bir kayıttır; sporcu günde bu kadar set yapar.")
-        hedef = c2.number_input("Set başına tekrar", 0, 100, int(d["hedef"]), key=f"ph_{k}",
-                                help="Sporcu bu sayıya ulaşınca kayıt kendiliğinden durur (0 = sınır yok).")
-        secenekler = sorted(set(SURE_SECENEKLERI) | {int(d["sure"])})
-        sure = c3.selectbox("Süre sınırı", secenekler, index=secenekler.index(int(d["sure"])), key=f"ps_{k}",
-                            format_func=lambda s: "Yok" if s == 0 else f"{s} s")
-        asagi = st.slider("Aşağı eşiği (°)", 20, 170, int(d["asagi"]), key=f"pa_{k}")
-        yukari = st.slider("Yukarı eşiği (°)", 30, 180, int(d["yukari"]), key=f"py_{k}")
-        st.caption("Açı **aşağı eşiğinin** altına inip **yukarı eşiğinin** üstüne çıkınca 1 tekrar sayılır. "
-                   "Hareket kısıtlılığı olan sporcularda eşikleri gevşetin.")
-        if asagi >= yukari:
-            st.error("Aşağı eşiği, yukarı eşiğinden küçük olmalı.")
-        if not gunler:
-            st.error("En az bir antrenman günü seçin.")
-        degisti = p is None or (asagi, yukari, hedef, sure, sorted(gunler), setler) != \
-            (p["asagi"], p["yukari"], p["hedef"], p["sure"], p["gunler"], p["set"])
-        b1, b2 = st.columns(2)
-        b1.button("Programı güncelle" if p else "Programa ekle", type="primary", width="stretch",
-                  icon=":material/save:" if p else ":material/playlist_add:",
-                  disabled=asagi >= yukari or not gunler or not degisti,
-                  on_click=program_kaydet, args=(egz, asagi, yukari, hedef, sure, gunler, setler))
-        b2.button("Programdan çıkar", icon=":material/playlist_remove:", width="stretch", disabled=p is None,
-                  on_click=programdan_cikar, args=(egz,))
-    ornek_video_paneli(egz)
+
+    def varsayilan_esikler():
+        durum[f"pa_{k}"], durum[f"py_{k}"] = int(v_asagi), int(v_yukari)
+
+    with st.container(border=True, key=f"ayar_kutu_{egz}"):
+        sol, sag = st.columns([3, 2], gap="large")
+        sag.markdown(nasil_durmali(egz), unsafe_allow_html=True)
+        with sol:
+            st.markdown(f"**{escape(EGZERSIZ_ADLARI[egz])}**  \n<small>{escape(set_metni(p))} · "
+                        f"{escape(gun_metni(p['gunler']))} · ölçülen: {escape(IZLENEN_ACI[egz])}</small>",
+                        unsafe_allow_html=True)
+            asagi = st.slider("Aşağı eşiği (°)", 20, 170, int(p["asagi"]), key=f"pa_{k}")
+            yukari = st.slider("Yukarı eşiği (°)", 30, 180, int(p["yukari"]), key=f"py_{k}",
+                               help="Açı aşağı eşiğinin altına inip yukarı eşiğinin üstüne çıkınca 1 tekrar sayılır.")
+            st.button(f"Varsayılan eşikler ({int(v_asagi)}° / {int(v_yukari)}°)", key=f"pvars_{k}",
+                      icon=":material/restart_alt:", type="tertiary",
+                      disabled=(asagi, yukari) == (int(v_asagi), int(v_yukari)), on_click=varsayilan_esikler)
+            c1, c2 = st.columns(2)
+            dinlenme = c1.number_input("Setler arası dinlenme (sn)", 10, 600, int(p.get("dinlenme", 60)), step=10,
+                                       key=f"pdin_{k}")
+            secenekler = sorted(set(SURE_SECENEKLERI) | {int(p["sure"])})
+            sure = c2.selectbox("Set süre sınırı", secenekler, index=secenekler.index(int(p["sure"])), key=f"ps_{k}",
+                                format_func=lambda s: "Yok" if s == 0 else f"{s} saniye",
+                                help="Süre dolunca set, tekrar sayısına bakılmadan biter.")
+            talimat = st.text_area("Sporcuya talimat", p.get("talimat", ""), key=f"ptal_{k}", max_chars=500, height=80,
+                                   placeholder="Ör. Dirseğini gövdene yakın tut, kolunu tam aç.",
+                                   help="Sporcu bu egzersizi her yapışında görür.")
+            if asagi >= yukari:
+                st.error("Aşağı eşiği, yukarı eşiğinden küçük olmalı.")
+            degisti = (asagi, yukari, sure, dinlenme, talimat.strip()) !=                 (p["asagi"], p["yukari"], p["sure"], p.get("dinlenme", 60), p.get("talimat", ""))
+            st.button("Ayarları kaydet", type="primary", icon=":material/save:", key=f"pkaydet_{k}",
+                      disabled=asagi >= yukari or not degisti,
+                      on_click=program_kaydet, args=(egz, asagi, yukari, p["hedef"], sure, p["gunler"], p["set"],
+                                                     dinlenme, talimat))
+    with st.expander(f"Örnek video · bütün sporcularınız görür", icon=":material/movie:"):
+        ornek_video_paneli(egz)
+
+
+GUN_SUTUNLARI = [GUN_KISA[g] for g in range(7)]
+
+
+def program_tablosu():
+    """Programın tamamı tek tabloda: her egzersiz için programda mı, hangi günler, set ve tekrar.
+    Eşikler, dinlenme, süre ve talimat egzersizin ayrıntı panelinde."""
+    import pandas as pd
+    satirlar = []
+    for egz in EGZERSIZLER:
+        p = durum.program.get(egz)
+        satir = {"Egzersiz": KART_BILGI.get(egz, (EGZERSIZ_ADLARI[egz],))[0], "Programda": p is not None}
+        for g in range(7):
+            satir[GUN_SUTUNLARI[g]] = bool(p) and g in p["gunler"]
+        satir["Set"] = p["set"] if p else 3
+        satir["Tekrar"] = p["hedef"] if p else 10
+        satirlar.append(satir)
+    df = pd.DataFrame(satirlar, index=list(EGZERSIZLER))
+    anahtar = f"tablo_{hasta['id']}"
+    # Sabit, dar sütunlar: tablo yana kaydırmadan ekrana sığsın
+    sutunlar = {"Egzersiz": st.column_config.TextColumn("Egzersiz", disabled=True, width=150),
+                "Programda": st.column_config.CheckboxColumn("Programda", width=92, alignment="center",
+                                                            help="İşaretli egzersizler programa girer")}
+    for g in GUN_SUTUNLARI:
+        sutunlar[g] = st.column_config.CheckboxColumn(g, width=56, alignment="center")
+    sutunlar["Set"] = st.column_config.NumberColumn("Set", min_value=1, max_value=10, step=1, width=64,
+                                                    alignment="center")
+    sutunlar["Tekrar"] = st.column_config.NumberColumn("Tekrar", min_value=0, max_value=100, step=1, width=72,
+                                                       alignment="center", help="Set başına tekrar (0 = sınır yok)")
+    with st.container(border=True, key="program_tablosu"):
+        st.markdown('<div class="plan-ust" style="margin-bottom:0.3rem"><div><span>Haftalık program</span>'
+                    '<b>Egzersiz, gün, set ve tekrarı buradan düzenleyin</b></div></div>', unsafe_allow_html=True)
+        yeni = st.data_editor(df, column_config=sutunlar, hide_index=True, width="stretch", key=anahtar,
+                              num_rows="fixed")
+        eklenen, guncellenen, cikan, hatalar = [], [], [], []
+        for egz in EGZERSIZLER:
+            r, p = yeni.loc[egz], durum.program.get(egz)
+            gunler = [g for g in range(7) if bool(r[GUN_SUTUNLARI[g]])]
+            if not bool(r["Programda"]):
+                if p:
+                    cikan.append(egz)
+                continue
+            if not gunler:
+                hatalar.append(f"{EGZERSIZ_ADLARI[egz]} için en az bir gün işaretleyin.")
+                continue
+            ayar = (gunler, int(r["Set"]), int(r["Tekrar"]))
+            if p is None:
+                eklenen.append((egz, ayar))
+            elif ayar != (p["gunler"], p["set"], p["hedef"]):
+                guncellenen.append((egz, ayar))
+        for h in hatalar:
+            st.warning(h, icon=":material/warning:")
+        degisiklik = bool(eklenen or guncellenen or cikan)
+        b1, b2, b3 = st.columns([2, 1, 2], vertical_alignment="center")
+        if b1.button("Değişiklikleri kaydet", type="primary", icon=":material/save:", width="stretch",
+                     disabled=not degisiklik or bool(hatalar), key="tablo_kaydet"):
+            for egz, (gunler, setler, hedef) in eklenen + guncellenen:
+                p = durum.program.get(egz) or {}
+                _, v_asagi, v_yukari = EGZERSIZLER[egz]
+                vt.program_kaydet(kullanici["id"], hasta["id"], egz, p.get("asagi", int(v_asagi)),
+                                  p.get("yukari", int(v_yukari)), hedef, p.get("sure", 0), gunler, setler,
+                                  p.get("dinlenme", 60))
+                panel_sifirla(egz)
+            program_tazele()
+            if eklenen or guncellenen:
+                st.toast(f"{len(eklenen) + len(guncellenen)} egzersiz kaydedildi.", icon=":material/check_circle:")
+            if cikan:
+                cikarma_onayi(cikan)  # çıkarma için ayrıca onay
+            else:
+                durum.pop(anahtar, None)
+                st.rerun()
+        if b2.button("Geri al", icon=":material/undo:", width="stretch", disabled=not degisiklik, key="tablo_geri"):
+            durum.pop(anahtar, None)
+            st.rerun()
+        b3.caption("Değişiklik bugünden itibaren geçerli olur." if not degisiklik else
+                   f"Kaydedilmemiş değişiklik: {len(eklenen)} ekleme, {len(guncellenen)} güncelleme, "
+                   f"{len(cikan)} çıkarma.")
+    return yeni
+
+
+def program_kopyala():
+    diger = {h["id"]: h for h in vt.hastalari_getir(kullanici["id"]) if h["id"] != hasta["id"]}
+    with st.popover("Bu programı başka sporcuya kopyala", icon=":material/content_copy:", disabled=not durum.program
+                    or not diger):
+        hedef_id = st.selectbox("Hangi sporcuya?", list(diger), key="kopya_hedef",
+                                format_func=lambda i: diger[i]["ad_soyad"])
+        st.caption("Seçtiğiniz sporcunun mevcut programı bu programla **değiştirilir** (günler, set, tekrar, "
+                   "eşikler ve talimatlar).")
+        if st.button("Kopyala", type="primary", icon=":material/content_copy:", key="kopya_dugme"):
+            try:
+                n = vt.program_kopyala(kullanici["id"], hasta["id"], hedef_id)
+            except (ValueError, PermissionError) as e:
+                st.error(str(e))
+            else:
+                st.toast(f"{n} egzersiz {diger[hedef_id]['ad_soyad']} adlı sporcuya kopyalandı.",
+                         icon=":material/check_circle:")
 
 
 def ornek_video_kaydet(egz):
@@ -983,16 +1237,177 @@ def ornek_video_paneli(egz):
         if video:
             st.video(video["yol"])
 
-if durum.sayfa == "sporcular" and fizyo and not durum.canli:
-    sporcular_sayfasi()
-    st.stop()
+SEKMELER = {"genel": "Genel bakış", "ana": "Program", "gecmis": "Seans geçmişi"}
 
-if hasta is None and durum.sayfa != "lig":  # fizyoterapist henüz hasta seçmedi (lig hastasız da açılır)
-    if vt.hastalari_getir(kullanici["id"]):
-        st.info("Çalışmak istediğiniz sporcuyu sol menüdeki **Sporcu** listesinden seçin.", icon=":material/arrow_back:")
+
+def sekme_degisti():
+    secim = durum.get("sporcu_sekme")
+    if secim:
+        sayfa_ac(secim)
+
+
+def sporcu_basligi():
+    """Hocanın sporcu sayfalarının üstü: geri dönüş, sporcunun adı ve üç sekme. Sporcuyla ilgili her şey burada."""
+    st.button("Sporcularım", icon=":material/arrow_back:", type="tertiary", key="geri_pano",
+              on_click=menu_ac, args=("sporcular",))
+    sol, sag = st.columns([4, 1], vertical_alignment="center")
+    harfler = "".join(p[0] for p in hasta["ad_soyad"].split()[:2])
+    sol.markdown(f'<div class="sporcu-baslik"><i>{escape(harfler)}</i><div><b>{escape(hasta["ad_soyad"])}</b>'
+                 f'<small>@{escape(hasta["kullanici_adi"])}</small></div></div>', unsafe_allow_html=True)
+    with sag.popover("Diğer", icon=":material/more_horiz:", width="stretch"):
+        if st.button("Listemden çıkar", icon=":material/person_remove:", key="sporcu_cikar", width="stretch"):
+            sporcu_cikarma_onayi(hasta)
+    if durum.sayfa == "seans" and durum.get("seans_kaynagi") == "genel":
+        durum.sporcu_sekme = "genel"
     else:
-        st.info("Listenizde henüz sporcu yok. Sporcunuz önce **Sporcu** olarak üye olsun; sonra sol menüdeki "
-                "**Sporcu ekle / çıkar** ile kullanıcı adını yazarak listenize ekleyin.", icon=":material/group_add:")
+        durum.sporcu_sekme = "gecmis" if durum.sayfa in ("gun", "seans") else durum.sayfa
+    st.segmented_control("Bölüm", list(SEKMELER), format_func=SEKMELER.get, key="sporcu_sekme",
+                         label_visibility="collapsed", on_change=sekme_degisti)
+
+
+def genel_bakis():
+    """Hocanın sporcu özeti: dört temel sayı, son bildirimler, bu haftanın planı ve ilerleme grafiği."""
+    bugun = datetime.now().date()
+    pazartesi = bugun - timedelta(days=bugun.weekday())
+    yapilan, planli, kacti = uyum(durum.surumler, durum.seanslar, pazartesi, bugun) if durum.surumler else (0, 0, 0)
+    son14 = [k for k in durum.seanslar if (bugun - datetime.strptime(k["saat"], "%d.%m.%Y %H:%M").date()).days < 14]
+    tekrar = sum(k["toplam_tekrar"] for k in son14)
+    form = sum(k["toplam_tekrar"] * k["dogru_orani"] for k in son14) / tekrar if tekrar else None
+    seri, _ = seri_hesapla(durum.seanslar, durum.surumler)
+    son = datetime.strptime(durum.seanslar[-1]["saat"], "%d.%m.%Y %H:%M").date() if durum.seanslar else None
+
+    def hucre(ad, deger, alt=""):
+        return (f'<div class="ayar-hucre"><span>{ad}</span><b>{deger}</b>'
+                f'{f"<small>{alt}</small>" if alt else ""}</div>')
+    st.markdown('<div class="ayar-izgara genel-izgara">'
+                + hucre("Bu hafta", f"{yapilan}/{planli} set" if planli else "—",
+                        (f"%{100 * yapilan / planli:.0f} plana uyum" + (f" · {kacti} gün kaçtı" if kacti else ""))
+                        if planli else "program yok")
+                + hucre("Doğru form", f"%{form:.0f}" if form is not None else "—", "son 14 gün")
+                + hucre("Antrenman serisi", f"{seri} gün", "planlı günler aralıksız")
+                + hucre("Son antrenman", _gun_once(son) if son else "Hiç", son.strftime("%d.%m.%Y") if son else "")
+                + '</div>', unsafe_allow_html=True)
+
+    bildirimler = [k for k in reversed(son14) if k["agri"] or k["zorlanma"] is not None or k["sporcu_notu"]]
+    onceki = datetime.fromisoformat(durum.pano_onceki) if durum.get("pano_onceki") else None
+    yeni_sayi = sum(1 for k in bildirimler
+                    if onceki and datetime.strptime(k["saat"], "%d.%m.%Y %H:%M") > onceki)
+    with st.container(border=True, key="bildirim_kutu"):
+        rozet = (f'<em class="bildirim-sayi">{len(bildirimler)}</em>' if bildirimler else "")
+        yeni = f'<span class="etiket yeni">{yeni_sayi} yeni</span>' if yeni_sayi else ""
+        st.markdown(f'<div class="bildirim-baslik"><span class="material-symbols-rounded">notifications</span>'
+                    f'<b>Bildirimler</b>{rozet}{yeni}<small>Sporcunun son 14 günde bildirdiği ağrı, zorlanma ve '
+                    f'notlar · en yenisi üstte</small></div>', unsafe_allow_html=True)
+        if not bildirimler:
+            st.markdown('<p class="bildirim-bos">Bu dönemde bildirim yok.</p>', unsafe_allow_html=True)
+        liste = st.container(height=300 if len(bildirimler) > 3 else None, border=False,
+                             key="bildirim_liste")
+        for k in bildirimler:
+            etiket = []
+            if onceki and datetime.strptime(k["saat"], "%d.%m.%Y %H:%M") > onceki:
+                etiket.append('<span class="etiket yeni">Yeni</span>')
+            if k["agri"]:
+                etiket.append('<span class="etiket kirmizi">Belirgin ağrı</span>' if k["agri"] == 2 else
+                              '<span class="etiket turuncu">Hafif ağrı</span>')
+            if k["zorlanma"] is not None:
+                etiket.append(f'<span class="etiket {"kirmizi" if k["zorlanma"] >= 8 else "gri"}">'
+                              f'Zorlanma {k["zorlanma"]}/10</span>')
+            t = datetime.strptime(k["saat"], "%d.%m.%Y %H:%M")
+            with liste.container(key=f"bildirim_{k['no']}"):
+                c1, c2 = st.columns([6, 1.2], vertical_alignment="center")
+                c1.markdown(f'<div class="bildirim-satir"><div class="bildirim-ust">'
+                            f'<b>{escape(KART_BILGI.get(k["egzersiz"], (EGZERSIZ_ADLARI[k["egzersiz"]],))[0])}</b>'
+                            f'<span class="bildirim-zaman">{_gun_once(t.date())} · {t:%H:%M}</span>'
+                            f'{" ".join(etiket)}</div>'
+                            + (f'<small>“{escape(k["sporcu_notu"])}”</small>' if k["sporcu_notu"] else "")
+                            + '</div>', unsafe_allow_html=True)
+                c2.button("Seansı aç", key=f"bildirim_ac_{k['no']}", icon=":material/open_in_new:",
+                          width="stretch", on_click=bildirimden_seans_ac, args=(k["no"],))
+
+    if durum.program:
+        sonraki = sonraki_antrenman(durum.surumler, bugun)
+        adlar = {e: KART_BILGI.get(e, (EGZERSIZ_ADLARI[e],))[0] for e in EGZERSIZ_ADLARI}
+        st.markdown(hafta_plani_html(hafta_plani(durum.surumler, durum.seanslar, bugun), adlar, GUN_KISA, GUN_UZUN,
+                                     f"{GUN_UZUN[sonraki.weekday()]}, {sonraki.day} {AYLAR[sonraki.month - 1]}"
+                                     if sonraki else None, sahip="Bu hafta"), unsafe_allow_html=True)
+    else:
+        st.info("Bu sporcunun henüz programı yok. **Program** sekmesinden egzersiz ekleyin.",
+                icon=":material/assignment:")
+    if durum.seanslar:
+        with st.container(border=True, key="ilerleme_kutu"):
+            st.markdown('<div class="plan-ust" style="margin-bottom:0.2rem"><div><span>İlerleme · haftalık</span>'
+                        '<b>Plana uyum ve doğru form</b></div><div class="tk-lejant" style="margin:0">'
+                        '<span><i style="background:var(--vurgu)"></i>Plana uyum %</span>'
+                        '<span><i class="iyi"></i>Doğru form %</span></div></div>', unsafe_allow_html=True)
+            st.altair_chart(ilerleme_grafigi(ilerleme_verisi(durum.surumler, durum.seanslar, bugun),
+                                             PALET["koyu" if st.context.theme.type == "dark" else "acik"]),
+                            width="stretch")
+
+
+def hoca_program():
+    """Program sekmesi: haftalık program tablosu ve programdaki egzersizlerin ayarları."""
+    program_tablosu()
+    program_kopyala()
+    if not durum.program:
+        return
+    st.markdown('<p class="bolum-baslik" style="margin-top:1.2rem">Egzersiz ayarları</p>', unsafe_allow_html=True)
+    anahtar = f"ayrinti_{hasta['id']}"
+    if durum.get(anahtar) not in durum.program:
+        durum[anahtar] = next(iter(durum.program))  # ilk egzersiz açık gelsin
+    secim = st.segmented_control("Egzersiz", list(durum.program), key=anahtar, label_visibility="collapsed",
+                                 format_func=lambda e: EGZERSIZ_ADLARI[e])
+    if secim:
+        program_paneli(secim)
+
+
+def davet_sayfasi():
+    """Sporcu ekleme: kullanıcı adıyla istek gönderme ve onay bekleyen istekler (tek yerde)."""
+    st.markdown(sayfa_basligi("Sporcu ekle", "Sporcu isteğinizi onaylayınca Sporcularım listenize eklenir"),
+                unsafe_allow_html=True)
+    with st.container(border=True, key="davet_kutu"):
+        with st.form("davet_formu", clear_on_submit=False, border=False):
+            st.text_input("Sporcunun kullanıcı adı", key="yeni_hasta", placeholder="Ör. ayse.yilmaz")
+            st.form_submit_button("İstek gönder", icon=":material/send:", type="primary", on_click=hasta_ekle_formu)
+        st.caption("Sporcu önce kendisi **Sporcu** olarak üye olur ve kullanıcı adını size söyler. "
+                   "Her sporcunun tek spor hocası olur.")
+        if durum.get("hasta_hatasi"):
+            st.error(durum.pop("hasta_hatasi"))
+    bekleyen = vt.istekleri_getir(kullanici["id"])
+    st.markdown('<p class="bolum-baslik" style="margin-top:1rem">Onay bekleyen istekler</p>', unsafe_allow_html=True)
+    if not bekleyen:
+        st.caption("Bekleyen istek yok.")
+    for b in bekleyen:
+        with st.container(border=True, key=f"bekleyen_{b['id']}"):
+            c1, c2 = st.columns([5, 1], vertical_alignment="center")
+            c1.markdown(f"**{escape(b['ad_soyad'])}** · @{escape(b['kullanici_adi'])}  \n"
+                        "<small>Sporcunun onayı bekleniyor</small>", unsafe_allow_html=True)
+            c2.button("İptal et", key=f"istek_iptal_{b['id']}", width="stretch",
+                      on_click=vt.istek_iptal, args=(kullanici["id"], b["id"]))
+
+
+if fizyo and not durum.canli:
+    if durum.sayfa == "sporcular":
+        sporcular_sayfasi()
+        st.stop()
+    if durum.sayfa == "davet":
+        davet_sayfasi()
+        st.stop()
+    if durum.sayfa in SPORCU_SAYFALARI:
+        if hasta is None:  # sporcu seçilmeden sporcu sayfası açılamaz: panoya dön
+            durum.sayfa = "sporcular"
+            sporcular_sayfasi()
+            st.stop()
+        sporcu_basligi()
+        if durum.sayfa == "genel":
+            genel_bakis()
+            st.stop()
+        if durum.sayfa == "ana":
+            hoca_program()
+            st.stop()
+        # "gecmis", "gun" ve "seans" aşağıdaki ortak sayfalarla çizilir
+
+if hasta is None and durum.sayfa != "lig":  # yalnızca hoca için olabilir (lig sporcusuz da açılır)
+    sporcular_sayfasi()
     st.stop()
 
 
@@ -1020,10 +1435,13 @@ if durum.sayfa in ("ana", "rozetler", "lig") and not durum.canli:  # seri, rozet
     lig_gizli = not fizyo and not vt.lig_gorunurluk(kullanici["id"])
     kalan_gun = 6 - datetime.now().weekday()
     kalan = "bugün bitiyor" if kalan_gun == 0 else f"{kalan_gun} gün kaldı"
-    if fizyo:
-        lider = lig[0] if lig and lig[0]["puan"] else None
-        lig_satiri = ((lider["ad_soyad"].split()[0] if lider else f"{len(lig)} sporcu"),
-                      (f"lider · {lider['puan']} puan · {kalan}" if lider else f"henüz puan yok · {kalan}"))
+    if fizyo:  # hocanın ekranında seçili sporcunun ligdeki yeri
+        secili_uye = next((u for u in lig if hasta and u["id"] == hasta["id"]), None)
+        if secili_uye is None:
+            lig_satiri = ("Gizli", "sporcu ligde görünmüyor")
+        else:
+            sira = 1 + sum(u["puan"] > secili_uye["puan"] for u in lig)
+            lig_satiri = (f"{sira}. sıra", f"{len(lig)} sporcu · {secili_uye['puan']} puan · {kalan}")
     elif lig_gizli:
         lig_satiri = ("Gizli", "ligde görünmüyorsunuz · Profilim'den açılır")
     elif lig:
@@ -1034,14 +1452,34 @@ if durum.sayfa in ("ana", "rozetler", "lig") and not durum.canli:  # seri, rozet
         lig_satiri = ("—", "spor hocanıza bağlanınca katılırsınız")
 
     if durum.sayfa == "ana":
-        if fizyo:
-            st.markdown(sayfa_basligi("Program", f"{hasta['ad_soyad']} için egzersiz atayın ve ilerlemesini izleyin"),
-                        unsafe_allow_html=True)
-        else:
+        if not fizyo:
             ilk_ad = kullanici["ad_soyad"].split()[0]
-            st.markdown(sayfa_basligi(f"Merhaba, {ilk_ad}",
-                                      "Serini sürdürmek için bugün de antrenman yap." if seri else
-                                      "Bir egzersiz seçip bugünkü antrenmanına başla."), unsafe_allow_html=True)
+            bugun_d = datetime.now().date()
+            plan_bugun = gun_plani(durum.surumler, durum.seanslar, bugun_d) if durum.surumler else []
+            if plan_bugun:
+                kalan_set = sum(max(p["set"] - p["yapilan"], 0) for p in plan_bugun)
+                alt_yazi = ("Bugünün programı tamamlandı." if not kalan_set else
+                            f"Bugün {kalan_set} set sizi bekliyor.")
+            elif durum.surumler:
+                sonraki_g = sonraki_antrenman(durum.surumler, bugun_d)
+                alt_yazi = "Bugün dinlenme günü." + (
+                    f" Sıradaki antrenman {GUN_UZUN[sonraki_g.weekday()]} günü." if sonraki_g else "")
+            else:
+                alt_yazi = "Bir egzersiz seçip antrenmana başlayın."
+            st.markdown(sayfa_basligi(f"Merhaba, {ilk_ad}", alt_yazi), unsafe_allow_html=True)
+            # Sıradaki set: sporcu ne yapacağını aramasın, tek düğmeyle başlasın
+            sirada = next((p for p in plan_bugun if p["yapilan"] < p["set"]), None)
+            if sirada:
+                ad = KART_BILGI.get(sirada["egz"], (EGZERSIZ_ADLARI[sirada["egz"]],))[0]
+                hedef_yazi = f"{sirada['hedef']} tekrar" if sirada["hedef"] else "tekrar sınırı yok"
+                with st.container(border=True, key="bugun_basla"):
+                    c1, c2 = st.columns([3, 1.2], vertical_alignment="center")
+                    c1.markdown(f'<div class="basla-kart"><span>Sıradaki</span>'
+                                f'<b>{escape(ad)} · {sirada["yapilan"] + 1}. set / {sirada["set"]}</b>'
+                                f'<small>{hedef_yazi} · kamera açılır, geri sayımdan sonra set başlar</small></div>',
+                                unsafe_allow_html=True)
+                    c2.button("Antrenmana başla", type="primary", icon=":material/play_arrow:", width="stretch",
+                              key="bugun_basla_dugme", on_click=bugune_basla, args=(sirada["egz"],))
         st.markdown(ozet_kartlari(seri, en_uzun, liste, lig_satiri), unsafe_allow_html=True)
         if durum.program:  # haftalık plan: hangi gün hangi egzersiz, kaç set; bugün vurgulu
             bugun = datetime.now().date()
@@ -1050,7 +1488,7 @@ if durum.sayfa in ("ana", "rozetler", "lig") and not durum.canli:  # seri, rozet
             adlar = {e: KART_BILGI.get(e, (EGZERSIZ_ADLARI[e],))[0] for e in EGZERSIZ_ADLARI}
             st.markdown(hafta_plani_html(hafta, adlar, GUN_KISA, GUN_UZUN,
                                          f"{GUN_UZUN[sonraki.weekday()]}, {sonraki.day} {AYLAR[sonraki.month - 1]}"
-                                         if sonraki else None, sahip="Sporcunun" if fizyo else "Bugünkü"),
+                                         if sonraki else None, sahip="Sporcunun programı" if fizyo else "Bugünkü program"),
                         unsafe_allow_html=True)
         if fizyo and durum.seanslar:  # hoca için: son 8 hafta plana uyum (sütun) ve doğru form (çizgi)
             with st.container(border=True, key="ilerleme_kutu"):
@@ -1141,8 +1579,9 @@ else:
         # Eşikler ve hedef: sporcu görür, değiştiremez (sol panel yerine burada)
         st.markdown(ayar_kutucuklari("Spor hocanızın ayarları" if program else "Varsayılan ayarlar",
                                      IZLENEN_ACI[egzersiz], program, asagi, yukari), unsafe_allow_html=True)
-    kaynak = st.radio("Kaynak", ["Canlı kamera", "Video yükle"], horizontal=True,
-                      disabled=durum.canli, label_visibility="collapsed")
+    kaynak = st.segmented_control("Kaynak", ["Canlı kamera", "Video yükle"], default="Canlı kamera",
+                                  key="kaynak_secimi", disabled=durum.canli,
+                                  label_visibility="collapsed") or "Canlı kamera"
 
     # ---------- Canlı kamera ----------
     alan = st.empty()  # kurulum ve canlı ekran aynı yeri kullanır; eski öğeler ekranda kalmaz
@@ -1152,39 +1591,46 @@ else:
                 st.error(durum.pop("kamera_hatasi"))
             if not durum.canli:
                 kutu = st.container(border=True)
+                if program:  # bugünkü planda kaçıncı set
+                    p_bugun = next((p for p in gun_plani(durum.surumler, durum.seanslar, datetime.now().date())
+                                    if p["egz"] == egzersiz), None)
+                    if p_bugun and p_bugun["yapilan"] < p_bugun["set"]:
+                        rozet_yazi, sinif = f"Bugün · Set {p_bugun['yapilan'] + 1} / {p_bugun['set']}", "bugun"
+                    elif p_bugun:
+                        rozet_yazi, sinif = "Bugünün setleri tamam · ekstra set", "tamam"
+                    else:
+                        rozet_yazi, sinif = "Bugün planda yok · ekstra antrenman", "ekstra"
+                    kutu.markdown(f'<span class="set-rozeti {sinif}">{rozet_yazi}</span>', unsafe_allow_html=True)
                 metin, cizim = kutu.columns([3, 2], gap="medium", vertical_alignment="center")
                 cizim.markdown(nasil_durmali(egzersiz), unsafe_allow_html=True)
                 adim1, adim2 = kurulum_adimlari(egzersiz)
                 metin.markdown(
                     f'<ol class="adimlar"><li>{adim1}</li><li>{adim2}</li>'
-                    "<li><b>Başlat</b>'a basın, geri sayım bitince egzersize başlayın.</li>"
+                    f"<li><b>{'Seti başlat' if program else 'Başlat'}</b>'a basın, geri sayım bitince egzersize başlayın.</li>"
                     "<li>Bitirince <b>Durdur ve raporla</b>'ya basın.</li></ol>", unsafe_allow_html=True)
-                c = kutu.columns([1, 1, 1, 1])
-                kamera_no = c[0].number_input("Kamera numarası", 0, 5, 0,
-                                              help="Dizüstünün kendi kamerası genelde 0'dır. "
-                                                   "Harici USB kamera için 1 deneyin.")
-                hazirlik = c[1].number_input("Geri sayım (s)", 0, 15, 5,
+                # Hedef ve süre programdaysa yukarıdaki kutucuklarda yazıyor; burada tekrar gösterilmez
+                c = kutu.columns(3 if not program else [1, 2], gap="medium", vertical_alignment="bottom")
+                hazirlik = c[0].number_input("Geri sayım (sn)", 0, 15, 5,
                                              help="Yerinize geçmeniz için süre; bu sürede sayım yapılmaz.")
-                if program:  # fizyoterapistin belirlediği hedef ve süre: kilitli
+                if program:
                     sure_siniri, hedef = program["sure"], program["hedef"]
-                    kilit = "Spor hocanız belirledi."
-                    c[2].text_input("Süre sınırı", f"{sure_siniri} s" if sure_siniri else "Yok", disabled=True,
-                                    help=kilit)
-                    c[3].text_input("Hedef tekrar", str(hedef) if hedef else "Sınır yok", disabled=True,
-                                    help=kilit + " Bu sayıya ulaşınca kayıt kendiliğinden durur.")
                 else:
-                    sure_siniri = c[2].selectbox("Süre sınırı", SURE_SECENEKLERI,
-                                                 format_func=lambda s: "Yok" if s == 0 else f"{s} s")
-                    hedef = c[3].number_input("Hedef tekrar (0 = yok)", 0, 100, 0,
+                    sure_siniri = c[1].selectbox("Süre sınırı", SURE_SECENEKLERI,
+                                                 format_func=lambda s: "Yok" if s == 0 else f"{s} sn")
+                    hedef = c[2].number_input("Hedef tekrar (0 = yok)", 0, 100, 0,
                                               help="Bu sayıya ulaşınca kayıt kendiliğinden durur.")
                 ses_acik = kutu.toggle("Sesli geri bildirim", value=True,
                                        help="Doğru tekrarda tiz, hatalı tekrarda pes bir bip çalar. "
                                             "Form bozulunca ne yapmanız gerektiği sesli söylenir "
                                             "(ör. \"Kolunu düz tut\").")
-
-                hasta_hatirlatici(kutu, "kamera")
-                if (kutu.button("Başlat", type="primary", disabled=asagi >= yukari, icon=":material/videocam:")
-                        or durum.pop("otomatik_baslat", False)):
+                satir = kutu.container(horizontal=True, gap="small", vertical_alignment="center")
+                basla = satir.button("Seti başlat" if program else "Başlat", type="primary",
+                                     disabled=asagi >= yukari, icon=":material/videocam:")
+                with satir.popover("Kamera", icon=":material/settings:"):
+                    kamera_no = st.number_input("Kamera numarası", 0, 5, 0, key="kamera_no",
+                                                help="Dizüstünün kendi kamerası genelde 0'dır. "
+                                                     "Harici USB kamera için 1 deneyin.")
+                if basla or durum.pop("otomatik_baslat", False):
                     kamera = cv2.VideoCapture(int(kamera_no))
                     if not kamera.isOpened():
                         kamera.release()
@@ -1298,8 +1744,6 @@ else:
             st.caption("İpucu: Kişi kadrajda baştan ayağa görünmeli ve kameraya **yandan** (sol ya da sağ yanı) dönük olmalı.")
         cizim.markdown(nasil_durmali(egzersiz), unsafe_allow_html=True)
 
-        if yuklenen:
-            hasta_hatirlatici(st.container(), "video")
         if yuklenen and st.button("Analiz et", type="primary", disabled=asagi >= yukari):
             video_ozeti = hashlib.sha256(yuklenen.getbuffer()).hexdigest()
             if vt.video_daha_once_yuklendi(hasta["id"], video_ozeti):
@@ -1333,11 +1777,15 @@ if kayit and not durum.canli and durum.sayfa == "seans":
     tarih = datetime.strptime(kayit["saat"], "%d.%m.%Y %H:%M")
     egz_adi = KART_BILGI.get(sonuc.egzersiz, (EGZERSIZ_ADLARI[sonuc.egzersiz],))[0]
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="yol_cubugu"):
-        st.button("Seans geçmişi", icon=":material/arrow_back:", type="tertiary", key="yol_gecmis",
-                  on_click=sayfa_ac, args=("gecmis",))
-        st.markdown('<span class="yol-ayrac">›</span>', unsafe_allow_html=True)
-        st.button(f"{tarih.day} {AYLAR[tarih.month - 1]}", type="tertiary", key="yol_gun",
-                  on_click=gun_ac, args=(tarih.date(),))
+        if durum.get("seans_kaynagi") == "genel":  # bildirimden açıldı: geri dönüş genel bakışa
+            st.button("Genel bakış", icon=":material/arrow_back:", type="tertiary", key="yol_genel",
+                      on_click=sayfa_ac, args=("genel",))
+        else:
+            st.button("Seans geçmişi", icon=":material/arrow_back:", type="tertiary", key="yol_gecmis",
+                      on_click=sayfa_ac, args=("gecmis",))
+            st.markdown('<span class="yol-ayrac">›</span>', unsafe_allow_html=True)
+            st.button(f"{tarih.day} {AYLAR[tarih.month - 1]}", type="tertiary", key="yol_gun",
+                      on_click=gun_ac, args=(tarih.date(),))
         st.markdown(f'<span class="yol-ayrac">›</span><span class="yol-son">{escape(egz_adi)}</span>',
                     unsafe_allow_html=True)
     kim = f"{kayit['kisi'] or hasta['ad_soyad']} · " if fizyo else ""
@@ -1381,47 +1829,41 @@ if kayit and not durum.canli and durum.sayfa == "seans":
         baslik, alt, puan, iyi = kutlama_verisi(kayit)
         st.markdown(kutlama_karti(baslik, alt, puan, iyi), unsafe_allow_html=True)
 
-    m = st.columns(4)
+    m = st.columns(3)
     m[0].metric("Toplam tekrar", sonuc.toplam_tekrar)
     m[1].metric("Hatalı tekrar", sonuc.hatali_tekrar)
     m[2].metric("Doğru form", f"%{sonuc.dogru_orani:.0f}")
-    m[3].metric("Poz tespit oranı", f"%{sonuc.tespit_orani:.0f}")
     plandaki = durum.program.get(sonuc.egzersiz)
     if plandaki and plandaki["hedef"] and sonuc.toplam_tekrar < plandaki["hedef"]:
         st.info(f"Bu seans set hedefine ({plandaki['hedef']} tekrar) ulaşmadığı için programda **yarım set** "
                 f"olarak görünür ve tamamlanan setlere sayılmaz.", icon=":material/info:")
 
     geri_bildirim_bolumu(kayit)
+    not_bolumu(kayit)  # spor hocasının notu üstte: sporcu için en önemli bilgilerden
 
     if sonuc.tespit_orani < 80:
         st.warning("Poz karelerin önemli bir kısmında bulunamadı; sonuçlar eksik olabilir. "
                    "Işığı, kamera açısını ve kadrajı kontrol edin.")
-    if hasattr(sonuc, "taraf_metni"):
-        st.caption(f"Ölçülen taraf: {sonuc.taraf_metni}")
     st.markdown(f'<div class="not-kutu">{escape(degerlendirme_metni(sonuc))}</div>', unsafe_allow_html=True)
+    teknik = [f"Ölçülen taraf: {sonuc.taraf_metni}"] if hasattr(sonuc, "taraf_metni") else []
+    st.caption(" · ".join(teknik + [f"Poz tespit oranı %{sonuc.tespit_orani:.0f}"]))
 
-    sol, sag = st.columns([1, 1])
-    with sol:
-        st.subheader("İşlenmiş video")
-        if sonuc.islenmis_video and os.path.exists(sonuc.islenmis_video):
-            st.video(sonuc.islenmis_video)
-        else:
-            st.caption("Bu seans için video kaydı yok.")
-    with sag:
-        st.subheader("Açının zamana göre değişimi")
+    video_var = bool(sonuc.islenmis_video and os.path.exists(sonuc.islenmis_video))
+    grafik_yeri, video_yeri = (st.columns([1, 1], gap="medium") if video_var else (st.container(), None))
+    with grafik_yeri:
+        st.markdown('<p class="bolum-baslik">Açının zamana göre değişimi</p>', unsafe_allow_html=True)
         if len(sonuc.kareler):
             st.altair_chart(aci_grafigi(sonuc, st.context.theme.type), width="stretch")
             st.caption("Kesikli çizgiler eşikleri, turuncu bantlar hatalı tekrarları, "
                        "üstteki sayılar tekrar numaralarını gösterir.")
         else:
-            st.write("Hiçbir karede poz bulunamadı.")
-        if sonuc.uyari_sayilari:
-            st.subheader("Form uyarıları")
-            st.dataframe(pd.DataFrame([{"Uyarı": u, "Süre (s)": round(n / sonuc.fps, 1)}
-                                       for u, n in sonuc.uyari_sayilari.most_common()]),
-                         hide_index=True, width="stretch")
+            st.caption("Hiçbir karede poz bulunamadı.")
+    if video_yeri is not None:
+        with video_yeri:
+            st.markdown('<p class="bolum-baslik">İşlenmiş video</p>', unsafe_allow_html=True)
+            st.video(sonuc.islenmis_video)
 
-    st.subheader("Tekrar ayrıntıları")
+    st.markdown('<p class="bolum-baslik">Tekrar ayrıntıları</p>', unsafe_allow_html=True)
     if sonuc.toplam_tekrar:
         t = sonuc.tekrarlar  # ayrıntılı sütunlar (başlangıç, bitiş, min/maks) CSV indirmede
         tablo = pd.DataFrame({
@@ -1437,23 +1879,7 @@ if kayit and not durum.canli and durum.sayfa == "seans":
             "Form": st.column_config.TextColumn(width="large"),
         })
     else:
-        st.write("Tamamlanmış tekrar tespit edilmedi.")
+        st.caption("Tamamlanmış tekrar tespit edilmedi.")
 
-    # Fizyoterapist notu: yalnızca fizyoterapist yazar; hasta okur. Kaydedilen not PDF'e girer.
-    st.subheader("Spor hocasının notu")
-    if fizyo:
-        with st.form(key=f"not_formu_{kayit['no']}", border=True):
-            not_alani = st.text_area("Not (rapora eklenir, sporcu da görür)", value=kayit["not"], height=100,
-                                     placeholder="Örn. 3. tekrardan sonra dizinde ağrı hissetti.")
-            if st.form_submit_button("Notu kaydet", type="primary", icon=":material/save:"):
-                vt.seans_notu_kaydet(kullanici["id"], kayit["no"], not_alani)
-                kayit["not"] = not_alani.strip()
-                st.toast("Not kaydedildi; PDF raporuna eklendi.", icon=":material/check_circle:")
-                st.rerun()
-    elif kayit["not"]:
-        st.markdown(f'<div class="not-kutu">{escape(kayit["not"])}</div>', unsafe_allow_html=True)
-        st.caption("Notu yalnızca spor hocanız yazabilir.")
-    else:
-        st.caption("Spor hocanız bu seansa not eklediğinde burada görünür.")
 
 
