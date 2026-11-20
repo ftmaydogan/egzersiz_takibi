@@ -75,7 +75,7 @@ class _PDF(FPDF):
     def header(self):
         self.set_font("DejaVu", "", 8)
         self.set_text_color(130)
-        self.cell(0, 6, "Poz Tahmini ile Egzersiz ve Fizyoterapi Takibi", align="R")
+        self.cell(0, 6, "Egzersiz Takibi · Poz tahmini ile hareket analizi", align="R")
         self.ln(8)
 
     def footer(self):

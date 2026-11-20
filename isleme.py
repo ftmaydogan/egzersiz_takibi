@@ -320,6 +320,29 @@ class Seans:
         )
 
 
+def video_cekim_tarihi(video_yolu):
+    """Videonun kendi meta verisindeki çekim zamanı (yerel saat, datetime) ya da bulunamazsa None.
+    Telefonla çekilen mp4/mov dosyalarında genelde "creation_time" bulunur."""
+    import re
+    from datetime import datetime, timezone
+    try:
+        import imageio_ffmpeg
+        cikti = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-i", video_yolu],
+                               capture_output=True, text=True, errors="ignore", timeout=30).stderr
+    except Exception:
+        return None
+    bulunan = re.search(r"creation_time\s*:\s*(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})", cikti)
+    if not bulunan:
+        return None
+    try:
+        utc = datetime.fromisoformat(bulunan.group(1).replace(" ", "T")).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    yerel = utc.astimezone().replace(tzinfo=None)
+    # Bazı cihazlar saati 1970 ya da gelecekte yazar: o zaman güvenilmez sayılır
+    return yerel if datetime(2015, 1, 1) <= yerel <= datetime.now() else None
+
+
 def videoyu_isle(video_yolu, egzersiz, asagi_esik=None, yukari_esik=None,
                  cikti_klasoru=None, ilerleme=None):
     """Video dosyasını işler ve SeansSonucu döndürür.

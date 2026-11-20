@@ -4,8 +4,8 @@
 
 [theme.light]
 primaryColor = "#2E5BDA"
-backgroundColor = "#F5F7FA"
-secondaryBackgroundColor = "#EDF0F5"
+backgroundColor = "#E8ECF2"
+secondaryBackgroundColor = "#DDE3EB"
 textColor = "#172033"
 
 [theme.dark]
