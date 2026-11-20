@@ -30,7 +30,8 @@ class TekrarSayaci:
     Açı 'asagi_esik'in altına inince 'aşağı', 'yukari_esik'in üstüne çıkınca
     'yukarı' olur; aşağı -> yukarı geçişi 1 tekrar sayılır."""
 
-    def __init__(self, asagi_esik, yukari_esik, pencere=5):
+    def __init__(self, asagi_esik, yukari_esik, pencere=5, filtre="ortalama"):
+        """filtre: "ortalama" (son 'pencere' açının ortalaması) ya da "one_euro" (goruntu.OneEuroFiltre)."""
         self.asagi_esik = asagi_esik
         self.yukari_esik = yukari_esik
         self.durum = "yukari"
@@ -38,11 +39,22 @@ class TekrarSayaci:
         self.hatali = 0
         self._tekrar_hatali = False
         self._son = deque(maxlen=pencere)  # gürültü azaltma (hareketli ortalama)
+        self._one_euro, self._kare = None, 0
+        if filtre == "one_euro":
+            from goruntu import OneEuroFiltre
+            self._one_euro = OneEuroFiltre()
 
-    def guncelle(self, aci, form_hatasi=False):
-        self._son.append(aci)
-        aci = sum(self._son) / len(self._son)
-        if form_hatasi:
+    def guncelle(self, aci, form_hatasi=False, zaman_s=None):
+        """zaman_s: One-Euro filtresi kare aralığını bilmek için kullanır (verilmezse 30 fps varsayılır)."""
+        if self._one_euro is not None:
+            self._kare += 1
+            aci = self._one_euro(aci, zaman_s if zaman_s is not None else self._kare / 30)
+        else:
+            self._son.append(aci)
+            aci = sum(self._son) / len(self._son)
+        # Form hatası yalnızca hareket sırasında tekrara yazılır. Tepede dinlenirken (açı yukarı eşiğinin
+        # üstünde) görülen hata, henüz başlamamış bir sonraki tekrarı hatalı saydırmasın.
+        if form_hatasi and (self.durum == "asagi" or aci < self.yukari_esik):
             self._tekrar_hatali = True
         if self.durum == "yukari" and aci < self.asagi_esik:
             self.durum = "asagi"
@@ -106,6 +118,16 @@ def kopru_analiz(p):
     return kalca, uyarilar
 
 
+# Her egzersizin açı ve form kuralı için kullandığı noktalar (sol taraf indeksleri). Bunlardan biri
+# görünmüyorsa (MediaPipe visibility düşükse) o karede ölçüm yapılmaz; tahmin edilen noktaya güvenilmez.
+GEREKLI_NOKTALAR = {
+    "squat": (11, 23, 25, 27),
+    "curl": (11, 13, 15, 23),
+    "omuz": (11, 13, 15, 23),
+    "sinav": (11, 13, 15, 23, 27),
+    "kopru": (11, 23, 25, 27),
+}
+
 # analiz fonksiyonu, aşağı eşiği, yukarı eşiği
 EGZERSIZLER = {
     "squat": (squat_analiz, 90, 160),
@@ -118,18 +140,37 @@ EGZERSIZLER = {
 }
 
 
-MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
-             "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task")
-MODEL_DOSYASI = "pose_landmarker_lite.task"
+# MediaPipe'ın üç poz modeli: büyüdükçe doğruluk artar, hız düşer.
+MODELLER = {
+    "lite": "Lite · en hızlı (~6 MB)",
+    "full": "Full · dengeli (~9 MB)",
+    "heavy": "Heavy · en doğru, yavaş (~30 MB)",
+}
 
 
-def model_indir():
+def model_url(model="lite"):
+    return ("https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
+            f"pose_landmarker_{model}/float16/latest/pose_landmarker_{model}.task")
+
+
+def model_dosyasi(model="lite"):
+    return f"pose_landmarker_{model}.task"
+
+
+MODEL_URL, MODEL_DOSYASI = model_url(), model_dosyasi()
+
+
+def model_indir(model="lite"):
     import os
     import urllib.request
-    if not os.path.exists(MODEL_DOSYASI):
-        print("Model indiriliyor...")
-        urllib.request.urlretrieve(MODEL_URL, MODEL_DOSYASI)
-    return MODEL_DOSYASI
+    if model not in MODELLER:
+        raise ValueError(f"Bilinmeyen model: {model}")
+    dosya = model_dosyasi(model)
+    if not os.path.exists(dosya):
+        print(f"Model indiriliyor ({model})...")
+        urllib.request.urlretrieve(model_url(model), dosya + ".indiriliyor")
+        os.replace(dosya + ".indiriliyor", dosya)  # yarım kalan indirme bozuk model bırakmasın
+    return dosya
 
 
 def iskelet_ciz(kare, p, baglantilar):

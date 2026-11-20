@@ -22,7 +22,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 import veritabani as vt
-from egzersiz import EGZERSIZLER, MODEL_DOSYASI, MODEL_URL
+from egzersiz import EGZERSIZLER, MODEL_DOSYASI, MODEL_URL, MODELLER
+from goruntu import FILTRE_ADLARI, IYILESTIRME_ADLARI
 from isleme import EGZERSIZ_ADLARI, IZLENEN_ACI, Seans, uyari_ses_dosyasi, video_cekim_tarihi, videoyu_isle
 from rapor import csv_raporu, degerlendirme_metni, kare_csv, pdf_raporu
 from html import escape
@@ -1058,6 +1059,25 @@ if not os.path.exists(MODEL_DOSYASI):
                 unsafe_allow_html=True)
 
 
+def goruntu_ayarlari(yer):
+    """Görüntü işleme ayarları (poz modeli, ön işleme, açı yumuşatma). Canlı kamera ve video yükleme aynı
+    seçimi paylaşır; seçim oturum boyunca durum.goruntu_ayar'da saklanır. Seans'a verilecek sözlüğü döndürür."""
+    ayar = durum.setdefault("goruntu_ayar", {"model": "lite", "iyilestirme": "kapali", "filtre": "ortalama"})
+    for ad, etiket, secenekler, yardim in [
+        ("iyilestirme", "Görüntü iyileştirme", IYILESTIRME_ADLARI,
+         "Kare poz modeline verilmeden önce iyileştirilir. Otomatik: karanlık karede gamma + CLAHE, "
+         "düşük kontrastta CLAHE uygular; iyi ışıkta dokunmaz."),
+        ("model", "Poz modeli", MODELLER,
+         "Büyük model eklemleri daha doğru bulur ama yavaştır; canlı kamerada Lite ya da Full önerilir."),
+        ("filtre", "Açı yumuşatma", FILTRE_ADLARI,
+         "Titreşimli açıyı düzeltir. One-Euro, hızlı harekette hareketli ortalamadan daha az gecikir."),
+    ]:
+        anahtarlar = list(secenekler)
+        ayar[ad] = st.selectbox(etiket, anahtarlar, index=anahtarlar.index(ayar[ad]), format_func=secenekler.get,
+                                key=f"{yer}_{ad}", help=yardim)
+    return dict(ayar)
+
+
 def egzersiz_sec(ad):
     durum.egzersiz = ad
 
@@ -1300,7 +1320,7 @@ def genel_bakis():
                     f'notlar · en yenisi üstte</small></div>', unsafe_allow_html=True)
         if not bildirimler:
             st.markdown('<p class="bildirim-bos">Bu dönemde bildirim yok.</p>', unsafe_allow_html=True)
-        liste = st.container(height=300 if len(bildirimler) > 3 else None, border=False,
+        liste = st.container(height=300 if len(bildirimler) > 3 else "content", border=False,
                              key="bildirim_liste")
         for k in bildirimler:
             etiket = []
@@ -1630,6 +1650,8 @@ else:
                     kamera_no = st.number_input("Kamera numarası", 0, 5, 0, key="kamera_no",
                                                 help="Dizüstünün kendi kamerası genelde 0'dır. "
                                                      "Harici USB kamera için 1 deneyin.")
+                with satir.popover("Görüntü işleme", icon=":material/tune:"):
+                    goruntu_ayar = goruntu_ayarlari("canli")
                 if basla or durum.pop("otomatik_baslat", False):
                     kamera = cv2.VideoCapture(int(kamera_no))
                     if not kamera.isOpened():
@@ -1641,7 +1663,7 @@ else:
                             "- Linux'ta kamera izni: `ls /dev/video*` ile cihazın göründüğünü kontrol edin.")
                     else:
                         try:
-                            durum.seans = Seans(egzersiz, asagi, yukari)
+                            durum.seans = Seans(egzersiz, asagi, yukari, **goruntu_ayar)
                         except Exception as e:
                             kamera.release()
                             st.error(f"Poz modeli yüklenemedi: {e}")
@@ -1742,6 +1764,8 @@ else:
         with yukleme:
             yuklenen = st.file_uploader("Video yükle", type=["mp4", "mov", "avi", "mkv", "webm"])
             st.caption("İpucu: Kişi kadrajda baştan ayağa görünmeli ve kameraya **yandan** (sol ya da sağ yanı) dönük olmalı.")
+            with st.expander("Görüntü işleme ayarları", icon=":material/tune:"):
+                goruntu_ayar = goruntu_ayarlari("video")
         cizim.markdown(nasil_durmali(egzersiz), unsafe_allow_html=True)
 
         if yuklenen and st.button("Analiz et", type="primary", disabled=asagi >= yukari):
@@ -1756,7 +1780,8 @@ else:
             cubuk = st.progress(0.0, text="Video işleniyor...")
             try:
                 sonuc = videoyu_isle(yol, egzersiz, asagi, yukari, cikti_klasoru=klasor,
-                                     ilerleme=lambda o: cubuk.progress(o, text=f"Video işleniyor... %{o * 100:.0f}"))
+                                     ilerleme=lambda o: cubuk.progress(o, text=f"Video işleniyor... %{o * 100:.0f}"),
+                                     **goruntu_ayar)
             except Exception as e:
                 cubuk.empty()
                 st.error(f"Analiz başarısız oldu: {e}")
@@ -1846,7 +1871,12 @@ if kayit and not durum.canli and durum.sayfa == "seans":
                    "Işığı, kamera açısını ve kadrajı kontrol edin.")
     st.markdown(f'<div class="not-kutu">{escape(degerlendirme_metni(sonuc))}</div>', unsafe_allow_html=True)
     teknik = [f"Ölçülen taraf: {sonuc.taraf_metni}"] if hasattr(sonuc, "taraf_metni") else []
-    st.caption(" · ".join(teknik + [f"Poz tespit oranı %{sonuc.tespit_orani:.0f}"]))
+    teknik.append(f"Poz tespit oranı %{sonuc.tespit_orani:.0f}")
+    if getattr(sonuc, "gorunmez_kare", 0):
+        teknik.append(f"{sonuc.gorunmez_kare} karede eklemler net görünmediği için ölçüm yapılmadı")
+    st.caption(" · ".join(teknik))
+    if getattr(sonuc, "ayarlar", None):
+        st.caption(sonuc.ayar_metni)
 
     video_var = bool(sonuc.islenmis_video and os.path.exists(sonuc.islenmis_video))
     grafik_yeri, video_yeri = (st.columns([1, 1], gap="medium") if video_var else (st.container(), None))

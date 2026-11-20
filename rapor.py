@@ -107,6 +107,7 @@ def pdf_raporu(sonuc, kisi="", video_adi="", notlar=""):
         ("Eşikler", f"aşağı < {sonuc.asagi_esik:.0f}°, yukarı > {sonuc.yukari_esik:.0f}°"),
         ("Video", f"{video_adi or '-'}  ({sonuc.sure_s:.1f} s, {sonuc.fps:.0f} fps)"),
         ("Ölçülen taraf", getattr(sonuc, "taraf_metni", "-")),
+        ("Görüntü işleme", getattr(sonuc, "ayar_metni", "-")),
         ("Poz tespit oranı", f"%{sonuc.tespit_orani:.0f} ({sonuc.poz_bulunan_kare}/{sonuc.toplam_kare} kare)"),
         ("Rapor tarihi", datetime.now().strftime("%d.%m.%Y %H:%M")),
     ]
@@ -114,7 +115,7 @@ def pdf_raporu(sonuc, kisi="", video_adi="", notlar=""):
         pdf.set_text_color(110)
         pdf.cell(38, 6, k)
         pdf.set_text_color(20)
-        pdf.cell(0, 6, v, new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 6, v, new_x="LMARGIN", new_y="NEXT")  # uzun değer (ör. ayarlar) alt satıra geçsin
     pdf.ln(3)
 
     # Özet kutuları

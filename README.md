@@ -5,9 +5,14 @@ form hatalarını işaretler ve seans raporu (PDF/CSV) üretir.
 
 ## Kurulum
 
+Python 3.10 veya üstü gerekir.
+
 ```bash
-pip install -r requirements.txt
+python3.10 -m venv .venv
+.venv/bin/pip install --only-binary :all: -r requirements.txt
 ```
+
+`--only-binary :all:` hazır paketleri kullanır; yoksa macOS'ta OpenCV kaynak koddan derlenmeye çalışılır (çok uzun sürer).
 
 İlk çalıştırmada poz modeli (`pose_landmarker_lite.task`, ~6 MB) otomatik indirilir.
 İnternet yoksa modeli elle indirip proje klasörüne koyun:
@@ -27,6 +32,19 @@ Tarayıcıda `http://localhost:8501` açılır. İki kaynak var:
 - **Video yükle:** Videoyu yükleyin, **Analiz et**'e basın.
 
 Sonuç ekranında işlenmiş video, açı grafiği, tekrar tablosu ve indirme düğmeleri bulunur.
+
+Yalnızca kendi bilgisayarınızdan erişmek için `--server.address localhost` ekleyin.
+
+**Görüntü işleme ayarları** (canlı kamerada "Görüntü işleme" düğmesi, video yüklemede "Görüntü işleme ayarları"):
+
+| Ayar | Seçenekler | Ne yapar |
+|---|---|---|
+| Görüntü iyileştirme | Kapalı / Otomatik / CLAHE / Gamma | Kare modele verilmeden önce iyileştirilir. Otomatik: karanlık karede gamma + CLAHE, düşük kontrastta CLAHE |
+| Poz modeli | Lite / Full / Heavy | Büyük model daha doğru ama yavaş; seçilen model ilk kullanımda iner |
+| Açı yumuşatma | Hareketli ortalama / One-Euro | One-Euro hızlı harekette daha az gecikir |
+
+Seçilen ayarlar seans raporuna yazılır. Seçilen yandaki gerekli eklemlerden biri net görünmüyorsa (MediaPipe
+visibility < 0,5) o karede ölçüm yapılmaz; tahmin edilen noktalarla tekrar sayılmaz.
 
 **Komut satırı (arayüzsüz, OpenCV penceresiyle):**
 ```bash
@@ -76,6 +94,7 @@ Girişte **Beni hatırla** işaretliyse tarayıcıya 30 günlük bir oturum çer
 |---|---|
 | `egzersiz.py` | Açı hesabı, tekrar sayacı (durum makinesi), egzersiz kuralları, CLI |
 | `isleme.py` | Videoyu işler; kare verisi ve tekrar bazlı özet (süre, min/maks açı, hareket aralığı) toplar |
+| `goruntu.py` | Görüntü ön işleme (CLAHE, otomatik gamma) ve açı yumuşatma (One-Euro filtresi) |
 | `rapor.py` | PDF seans raporu, CSV dışa aktarma, otomatik değerlendirme metni |
 | `veritabani.py` | Üyelik (kayıt/giriş) ve seansların kalıcı kaydı (SQLite + `veri/` klasörü) |
 | `app.py` | Streamlit arayüzü |

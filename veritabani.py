@@ -733,6 +733,8 @@ def seans_kaydet(isteyen_id, hasta_id, sonuc, kaynak, video_ozeti="", tarih=None
             bilgi = {"egzersiz": sonuc.egzersiz, "asagi_esik": sonuc.asagi_esik,
                      "yukari_esik": sonuc.yukari_esik, "fps": sonuc.fps, "toplam_kare": sonuc.toplam_kare,
                      "poz_bulunan_kare": sonuc.poz_bulunan_kare, "sag_yan_kare": sonuc.sag_yan_kare,
+                     "gorunmez_kare": sonuc.gorunmez_kare, "iyilestirilen_kare": sonuc.iyilestirilen_kare,
+                     "ayarlar": sonuc.ayarlar,
                      "uyari_sayilari": dict(sonuc.uyari_sayilari)}
             with open(os.path.join(klasor, "bilgi.json"), "w", encoding="utf-8") as f:
                 json.dump(bilgi, f, ensure_ascii=False, indent=1)

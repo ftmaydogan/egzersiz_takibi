@@ -258,10 +258,23 @@ h3 {{ font-weight: 600; }}
 .st-key-yol_cubugu > div {{ width: auto !important; flex: 0 0 auto !important; }}
 .st-key-yol_cubugu [data-testid="stMarkdown"], .st-key-yol_cubugu [data-testid="stMarkdownContainer"] {{ margin: 0 !important; }}
 .st-key-yol_cubugu [data-testid="stMarkdownContainer"] p,
-.st-key-yol_gecmis button > div, .st-key-yol_gun button > div {{ margin: 0; height: 26px; display: flex; align-items: center; }}
-.st-key-yol_gecmis button, .st-key-yol_gun button {{ padding: 0 !important; min-height: 0; color: var(--vurgu) !important; }}
-.st-key-yol_gecmis button:hover p, .st-key-yol_gun button:hover p {{ text-decoration: underline; text-underline-offset: 3px; }}
-.st-key-yol_gecmis button p, .st-key-yol_gun button p {{ font-size: 0.95rem; font-weight: 700; line-height: 1; }}
+.st-key-yol_gecmis button > div, .st-key-yol_gun button > div, .st-key-yol_genel button > div,
+.st-key-geri_pano button > div {{ margin: 0; height: 26px; display: flex; align-items: center; }}
+/* Geri dönüş bağlantıları (yol çubuğu ve "Sporcularım") aynı görünür: vurgu renginde, kalın, üzerine gelince altı çizili */
+.st-key-yol_gecmis button, .st-key-yol_gun button, .st-key-yol_genel button,
+.st-key-geri_pano button {{ padding: 0 !important; min-height: 0; color: var(--vurgu) !important; }}
+.st-key-yol_gecmis button:hover p, .st-key-yol_gun button:hover p, .st-key-yol_genel button:hover p,
+.st-key-geri_pano button:hover p {{ text-decoration: underline; text-underline-offset: 3px; }}
+.st-key-yol_gecmis button p, .st-key-yol_gun button p, .st-key-yol_genel button p,
+.st-key-geri_pano button p {{ font-size: 0.95rem; font-weight: 700; line-height: 1; }}
+/* Seans işlemleri (PDF rapor, Veriyi indir, Sil): düğmeler yazılarına göre genişlesin, sıkışıp kesilmesin;
+   dar ekranda alt satıra geçsin */
+.st-key-seans_islemleri {{ flex-wrap: wrap !important; }}
+.st-key-seans_islemleri > div {{ width: auto !important; flex: 0 0 auto !important; }}
+/* Düğme yazıları "Veriyi in…", "Sea…" gibi kesilmesin: Streamlit yazı kutusunu daraltıp üç nokta koyuyordu
+   (yazı tipimiz varsayılandan geniş olduğu için). Yazı kutusu daralmaz, düğme yazıya göre genişler. */
+button [data-testid="stMarkdownContainer"], button span:has(> [data-testid="stMarkdownContainer"]) {{
+  flex-shrink: 0 !important; }}
 .yol-ayrac {{ color: var(--soluk); font-size: 1.15rem; font-weight: 700; line-height: 1; }}
 .yol-son {{ color: var(--murekkep); font-size: 0.95rem; font-weight: 800; line-height: 1; }}
 .yol-ayrac + .yol-son {{ margin-left: 0.5rem; }}
@@ -398,7 +411,6 @@ h3 {{ font-weight: 600; }}
 [data-testid="InputInstructions"] {{ display: none !important; }}
 .pano-neden {{ display: block; font-size: 0.74rem; color: #E5484D; margin-top: 0.15rem; }}
 /* Hocanın sporcu sayfaları: başlık, özet sayılar, bildirimler */
-.st-key-geri_pano button {{ padding-left: 0; color: var(--soluk); }}
 .sporcu-baslik {{ display: flex; align-items: center; gap: 0.9rem; margin: 0 0 0.2rem; }}
 .sporcu-baslik i {{ width: 52px; height: 52px; border-radius: 50%; background: var(--vurgu); color: #fff; font-style: normal;
                     font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }}
@@ -480,6 +492,10 @@ h3 {{ font-weight: 600; }}
 [class*="st-key-pano_satir_"] {{ border: 1px solid var(--cizgi) !important; border-radius: 14px !important;
                                  background: var(--yuzey); padding: 0.55rem 0.9rem !important; }}
 [class*="st-key-pano_satir_"][class*="-uyari"] {{ border-color: rgba(255,75,75,.6) !important; }}
+/* Streamlit metin kutularına -1rem alt boşluk verir (paragraf boşluğunu dengelemek için); buradaki hücrelerde
+   paragraf yok, bu yüzden içerik satırın dışına taşıyordu (çubuk ve kullanıcı adı alt kenarın altına kayıyordu) */
+[class*="st-key-pano_satir_"] [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+[class*="st-key-pano_satir_"] .pano-kisi small {{ display: block; }}
 .pano-kisi {{ display: flex; align-items: center; gap: 0.6rem; }}
 .pano-kisi i {{ width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal;
                 font-weight: 800; font-size: 0.8rem; color: #fff; background: linear-gradient(135deg, var(--vurgu), #8B5CF6); }}
