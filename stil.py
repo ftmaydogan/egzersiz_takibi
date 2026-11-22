@@ -5,6 +5,8 @@ Açık ve koyu tema desteklenir. Streamlit temayı sistem ayarına göre seçer;
 kullanıcı sağ üstteki menüden (Settings > Theme) değiştirebilir.
 Renkleri değiştirirken PALET ile .streamlit/config.toml'u birlikte güncelleyin.
 """
+import functools
+import json
 from html import escape
 
 PALET = {
@@ -21,6 +23,8 @@ PALET = {
         "amber_zemin": "#FEF4E6",
         "yesil": "#16803C",       # doğru tekrar animasyonu
         "halka": "#FFFFFF",
+        "girdi": "#DDE3EB",       # giriş kutuları (config.toml secondaryBackgroundColor ile aynı)
+        "foto_ortu": "rgba(232,236,242,0)",  # giriş fotoğraflarının sağ yarısı: açık temada olduğu gibi
     },
     "koyu": {
         "zemin": "#0E1117",
@@ -35,6 +39,8 @@ PALET = {
         "amber_zemin": "#33260F",
         "yesil": "#4ADE80",
         "halka": "#161B24",
+        "girdi": "#0E1117",       # kart (yuzey) ile aynı renk olmasın; yoksa kutular görünmez
+        "foto_ortu": "rgba(14,17,23,.4)",    # koyu temada fotoğraflar biraz karartılır
     },
 }
 
@@ -52,10 +58,42 @@ def _degiskenler(renkler):
     return "".join(f"--{ad.replace('_', '-')}: {deger};" for ad, deger in renkler.items())
 
 
+def _figur_imlec(tema, dugme=False):
+    """Fare imleci: kartlardaki çöp adam kolunu uzatıp parmağıyla gösterir (sıcak nokta sol üstte, 3,3).
+    dugme=True: tıklanabilir öğe üzerinde kolunu kaldırmış hâli. Renkler temaya göre (zeminde seçilsin diye
+    gövdenin altında karşıt renkte ince bir kontur var)."""
+    from urllib.parse import quote
+    if tema == "koyu":
+        govde, kontur, kol, eklem, uc = "#E7EAF0", "#0E1117", "#6F96F5", "#4CC3D9", "#FFFFFF"
+    else:
+        govde, kontur, kol, eklem, uc = "#172033", "#FFFFFF", "#2E5BDA", "#0B8DA6", "#172033"
+    if dugme:
+        bacak, diger_kol, eklem = "M20 10 L20 21 L15 27 M20 21 L26 27", "M20 12 L28 5", "#4ADE80"
+    else:
+        bacak, diger_kol = "M20 10 L20 21 L17 30 M20 21 L24 30", "M20 12 L26 17"
+    cizgi = lambda d, renk, gen: (f"<path d='{d}' fill='none' stroke='{renk}' stroke-width='{gen}' "
+                                  f"stroke-linecap='round' stroke-linejoin='round'/>")
+    svg = ("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>"
+           + cizgi(f"{bacak} {diger_kol} M20 12 L3 3", kontur, 4.4)            # kontur
+           + f"<circle cx='21' cy='6' r='4.4' fill='{kontur}'/>"
+           + cizgi(f"{bacak} {diger_kol}", govde, 2.4)
+           + cizgi("M20 12 L3 3", kol, 2.6)                                   # işaret eden kol (ölçülen kol rengi)
+           + f"<circle cx='21' cy='6' r='3.4' fill='{govde}'/>"
+           + f"<circle cx='20' cy='12' r='2.2' fill='{eklem}' stroke='{kontur}' stroke-width='1'/>"
+           + f"<circle cx='3' cy='3' r='2' fill='{uc}' stroke='{kontur}' stroke-width='1'/></svg>")
+    return "data:image/svg+xml," + quote(svg)
+
+
+def _imlec_degiskenleri(tema):
+    return (f'--imlec: url("{_figur_imlec(tema)}") 3 3, auto; '
+            f'--imlec-el: url("{_figur_imlec(tema, dugme=True)}") 3 3, pointer;')
+
+
 def css(tema_tipi=None):
     """Sayfa stili. tema_tipi: st.context.theme.type ("light" / "dark" / None).
     Bilinmiyorsa tarayıcının sistem ayarı (prefers-color-scheme) kullanılır."""
-    acik, koyu = _degiskenler(PALET["acik"]), _degiskenler(PALET["koyu"])
+    acik = _degiskenler(PALET["acik"]) + _imlec_degiskenleri("acik")
+    koyu = _degiskenler(PALET["koyu"]) + _imlec_degiskenleri("koyu")
     if tema_tipi == "dark":
         degiskenler = f":root {{ {koyu} }}"
     elif tema_tipi == "light":
@@ -66,6 +104,16 @@ def css(tema_tipi=None):
     return f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap');
 {degiskenler}
+/* Fare imleci: işaret eden çöp adam; tıklanabilir öğede kolunu kaldırır; yazı alanlarında normal yazı imleci */
+.stApp, .stApp * {{ cursor: var(--imlec); }}
+.stApp :is(button, button *, a, a *, summary, [role="button"], [role="button"] *, [role="tab"], [role="tab"] *,
+  [role="option"], [role="option"] *, [role="switch"], label:has(input[type="checkbox"]), label:has(input[type="checkbox"]) *,
+  [data-baseweb="select"], [data-baseweb="select"] *, [data-testid="stSelectbox"] div:has(> input),
+  [data-testid="stSelectbox"] div:has(> input) *, [data-testid="stSidebarCollapseButton"] *,
+  [data-testid="stExpandSidebarButton"] *) {{ cursor: var(--imlec-el) !important; }}
+.stApp :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([role="combobox"]), textarea, [contenteditable="true"]) {{
+  cursor: text !important; }}
+.stApp :is(button:disabled, button:disabled *, [aria-disabled="true"], [aria-disabled="true"] *) {{ cursor: not-allowed !important; }}
 
 /* Simge yazı tipine dokunmadan her yere Atkinson */
 body *:not([data-testid*="Icon"]):not(.material-symbols-rounded):not(code) {{
@@ -184,6 +232,7 @@ h3 {{ font-weight: 600; }}
 .kart span {{ display: block; color: var(--soluk); font-size: 0.88rem; line-height: 1.35; margin-top: 0.15rem; }}
 .bolum-baslik {{ color: var(--soluk); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.06em;
                  text-transform: uppercase; margin: 0 0 0.5rem; }}
+.bolum-alt {{ color: var(--soluk); font-size: 0.95rem; margin: 0.2rem 0 0.1rem; }}
 
 /* "Nasıl durmalı" çizimi */
 .durus {{ background: var(--zemin); border: 1px solid var(--cizgi); border-radius: 14px; padding: 0.7rem 0.8rem 0.5rem; }}
@@ -271,6 +320,42 @@ h3 {{ font-weight: 600; }}
               border: 2px solid var(--cizgi); background: var(--yuzey); }}
 .ozet-kart .ikon {{ width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; }}
 .ozet-kart .ikon svg {{ width: 28px; height: 28px; }}
+/* Özet kartı simgeleri (3B görünümlü SVG'ler, ozet_kartlari):
+   alev = üç katman ayrı hızlarda titrer, kıvılcımlar yükselir; altıgen = yüzeyli mücevher, ara ara döner ve
+   üstünden ışık geçer; kupa = altın gövde, sallanır ve parlar. Hareketi azalt ayarında hepsi durur. */
+.ozet-kart .ikon {{ perspective: 160px; overflow: visible; }}
+.ozet-kart .ikon svg.oz3 {{ width: 34px; height: 38px; overflow: visible; }}
+.oz3 .k {{ transform-box: fill-box; transform-origin: 50% 100%; }}
+.oz-alev .dis {{ animation: oz-titre1 1.3s ease-in-out infinite; }}
+.oz-alev .orta {{ animation: oz-titre2 .9s ease-in-out infinite; }}
+.oz-alev .ic {{ animation: oz-titre3 .7s ease-in-out infinite; }}
+.oz-alev .isik {{ transform-box: fill-box; transform-origin: center; animation: oz-isik 1.3s ease-in-out infinite; }}
+.oz-alev .kv {{ transform-box: fill-box; transform-origin: center; opacity: 0; animation: oz-kivilcim 1.8s ease-out infinite; }}
+.oz-alev .kv2 {{ animation-delay: .6s; }} .oz-alev .kv3 {{ animation-delay: 1.2s; }}
+.oz-alev.sonuk {{ opacity: .92; }}  /* seri yokken de yanar, ama daha sakin ve kıvılcımsız */
+.oz-alev.sonuk .dis {{ animation-duration: 2.4s; }} .oz-alev.sonuk .orta {{ animation-duration: 2s; }}
+.oz-alev.sonuk .ic {{ animation-duration: 1.6s; }} .oz-alev.sonuk .kv {{ display: none; }}
+@keyframes oz-titre1 {{ 0%,100% {{ transform: scale(1,1) skewX(0); }} 25% {{ transform: scale(.95,1.07) skewX(-4deg); }}
+  55% {{ transform: scale(1.04,.96) skewX(3deg); }} 80% {{ transform: scale(.97,1.05) skewX(-2deg); }} }}
+@keyframes oz-titre2 {{ 0%,100% {{ transform: scale(1,1) skewX(0); }} 30% {{ transform: scale(.93,1.1) skewX(4deg); }}
+  65% {{ transform: scale(1.05,.94) skewX(-3deg); }} }}
+@keyframes oz-titre3 {{ 0%,100% {{ transform: scale(1,1); }} 40% {{ transform: scale(.9,1.14); }} 70% {{ transform: scale(1.06,.92); }} }}
+@keyframes oz-isik {{ 0%,100% {{ transform: scale(1); opacity: .55; }} 50% {{ transform: scale(1.18); opacity: .85; }} }}
+@keyframes oz-kivilcim {{ 0% {{ transform: translate(0,0) scale(1); opacity: 0; }} 15% {{ opacity: 1; }}
+  100% {{ transform: translate(3px,-16px) scale(.3); opacity: 0; }} }}
+.oz-rozet {{ animation: oz-don 4.5s ease-in-out infinite; transform-style: preserve-3d; }}
+.oz-rozet .parilti {{ animation: oz-parla 4.5s ease-in-out infinite; }}
+.oz-rozet-golge {{ transform-box: fill-box; transform-origin: center; animation: oz-golge 4.5s ease-in-out infinite; }}
+@keyframes oz-don {{ 0%,50% {{ transform: rotateY(0) translateY(0); }} 60% {{ transform: rotateY(0) translateY(-4px); }}
+  82% {{ transform: rotateY(360deg) translateY(-4px); }} 92%,100% {{ transform: rotateY(360deg) translateY(0); }} }}
+@keyframes oz-parla {{ 0%,20% {{ transform: translateX(-30px); }} 40%,100% {{ transform: translateX(36px); }} }}
+@keyframes oz-golge {{ 0%,50%,92%,100% {{ transform: scale(1); opacity: .35; }} 60%,82% {{ transform: scale(.7); opacity: .18; }} }}
+.oz-kupa .govde {{ transform-box: view-box; transform-origin: 50% 92%; animation: oz-salla 3.6s ease-in-out infinite; }}
+.oz-kupa .parilti {{ animation: oz-parla2 3.6s ease-in-out infinite; }}
+@keyframes oz-salla {{ 0%,60%,100% {{ transform: rotate(0); }} 68% {{ transform: rotate(-8deg); }} 76% {{ transform: rotate(6deg); }}
+  84% {{ transform: rotate(-3deg); }} 92% {{ transform: rotate(1.5deg); }} }}
+@keyframes oz-parla2 {{ 0%,15% {{ transform: translateX(-26px); }} 40%,100% {{ transform: translateX(30px); }} }}
+@media (prefers-reduced-motion: reduce) {{ .ozet-kart .ikon svg, .ozet-kart .ikon svg * {{ animation: none !important; }} }}
 .ozet-kart b {{ display: block; font-size: 1.55rem; line-height: 1.1; font-weight: 800; color: var(--murekkep); }}
 .ozet-kart span {{ display: block; font-size: 0.8rem; font-weight: 700; letter-spacing: .03em; color: var(--soluk);
                    text-transform: uppercase; }}
@@ -314,17 +399,64 @@ button [data-testid="stMarkdownContainer"], button span:has(> [data-testid="stMa
 .yol-ayrac {{ color: var(--soluk); font-size: 1.15rem; font-weight: 700; line-height: 1; }}
 .yol-son {{ color: var(--murekkep); font-size: 0.95rem; font-weight: 800; line-height: 1; }}
 .yol-ayrac + .yol-son {{ margin-left: 0.5rem; }}
+/* Kenar çubuğunun tepesindeki ev simgesi: akıştan çıkıp kapatma (<<) düğmesinin hizasına, sola oturur */
+.st-key-ev_dugme {{ position: absolute; top: 15px; left: 1.25rem; width: auto !important; z-index: 3; }}
+.st-key-ev_dugme button {{ min-height: 0 !important; width: 2rem; height: 1.85rem; padding: 0 !important; border: none !important;
+    background: transparent !important; box-shadow: none !important; color: var(--soluk) !important; border-radius: 8px !important;
+    transition: background .15s, color .15s; }}
+.st-key-ev_dugme button span[data-testid="stIconMaterial"] {{ font-size: 1.35rem; }}
+.st-key-ev_dugme button:hover:not(:disabled) {{ background: var(--vurgu-zemin) !important; color: var(--vurgu) !important; }}
+.st-key-ev_dugme button:disabled {{ opacity: 0.4; }}
 /* Sol menü: düz, sola yaslı gezinme öğeleri; seçili sayfa vurgulu */
-.st-key-menu {{ gap: 0.15rem; margin: 0.2rem 0 0.4rem; }}
+.st-key-menu {{ gap: 0.45rem; margin: 0.2rem 0 0.4rem; }}
 .st-key-menu button {{ justify-content: flex-start !important; border: none !important; background: transparent !important;
                        color: var(--murekkep) !important; padding: 0.5rem 0.75rem !important; min-height: 2.5rem;
                        border-radius: 10px !important; box-shadow: none !important; }}
 .st-key-menu button > div {{ justify-content: flex-start !important; width: 100%; gap: 0.7rem; }}
 .st-key-menu button p {{ font-size: 0.95rem; font-weight: 600; }}
-.st-key-menu button span[data-testid="stIconMaterial"] {{ color: var(--soluk); }}
-.st-key-menu button:hover {{ background: var(--cizgi) !important; }}
-.st-key-menu button[kind="primary"] {{ background: var(--vurgu-zemin) !important; color: var(--vurgu) !important; }}
-.st-key-menu button[kind="primary"] span[data-testid="stIconMaterial"] {{ color: var(--vurgu); }}
+/* Her sayfanın kendi rengi (--m-renk). Her öğe yalnız çerçeveli ayrı bir kart, sağda ok;
+   simge 3B kutuda: sol üstten ışık alan renk geçişi, üstte parlama, altta kalınlık kenarı ve gölge.
+   Seçili sayfada kart çerçevesi sayfa renginde, simge kutusu dolu; fareyle üzerine gelince kart hafifçe kalkar. */
+/* Simge kutuları canlı renklerde (iki temada da aynı): mavi, camgöbeği, turuncu, mor, yeşil */
+.st-key-menu_ana, .st-key-menu_sporcular {{ --m-renk: #3D7BFF; }}
+.st-key-menu_gecmis {{ --m-renk: #00ADD0; }}
+.st-key-menu_rozetler {{ --m-renk: #FF8A1F; }}
+.st-key-menu_lig {{ --m-renk: #8B5CF6; }}
+.st-key-menu_davet {{ --m-renk: #22B455; }}
+.st-key-menu button {{ border: 1px solid color-mix(in srgb, var(--soluk) 32%, transparent) !important;
+                       box-shadow: 0 2px 0 color-mix(in srgb, var(--soluk) 16%, transparent) !important;
+                       transition: background .18s, box-shadow .18s, transform .18s, border-color .18s; }}
+.st-key-menu button > div {{ flex: 1; }}
+.st-key-menu button::after {{ content: ""; flex: none; width: 0.95rem; height: 0.95rem; margin-left: 0.4rem;
+    background: var(--soluk); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform .18s; }}
+.st-key-menu button span[data-testid="stIconMaterial"] {{
+    position: relative; display: grid; place-items: center; flex: none; width: 1.85rem; height: 1.85rem; border-radius: 9px;
+    font-size: 1.1rem; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.3);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--m-renk, var(--soluk)) 60%, #fff),
+                                        var(--m-renk, var(--soluk)) 55%, color-mix(in srgb, var(--m-renk, var(--soluk)) 78%, #000));
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--m-renk, var(--soluk)) 70%, #000),
+                0 4px 8px color-mix(in srgb, var(--m-renk, var(--soluk)) 35%, transparent),
+                inset 0 1px 0 rgba(255,255,255,.5);
+    transform: perspective(90px) rotateX(6deg); transition: transform .18s ease, box-shadow .18s; }}
+.st-key-menu button span[data-testid="stIconMaterial"]::after {{ content: ""; position: absolute; left: 3px; right: 3px; top: 2px;
+    height: 46%; border-radius: 7px 7px 10px 10px; pointer-events: none;
+    background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,0)); }}
+.st-key-menu button:hover:not(:disabled) {{ background: color-mix(in srgb, var(--yuzey) 45%, transparent) !important;
+    border-color: color-mix(in srgb, var(--m-renk, var(--vurgu)) 45%, transparent) !important; transform: translateY(-1px);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--m-renk, var(--vurgu)) 22%, transparent) !important; }}
+.st-key-menu button:hover:not(:disabled) span[data-testid="stIconMaterial"] {{ transform: perspective(90px) rotateX(0deg) translateY(-1px) scale(1.08); }}
+.st-key-menu button:hover:not(:disabled)::after {{ transform: translateX(2px); }}
+.st-key-menu button[kind="primary"] {{ background: var(--yuzey) !important; color: var(--m-renk, var(--vurgu)) !important;
+    border-color: var(--m-renk, var(--vurgu)) !important;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--m-renk, var(--vurgu)) 40%, transparent) !important; }}
+.st-key-menu button[kind="primary"]:hover {{ background: var(--yuzey) !important; }}
+.st-key-menu button[kind="primary"]::after {{ background: var(--m-renk, var(--vurgu)); }}
+.st-key-menu button[kind="primary"] span[data-testid="stIconMaterial"] {{ transform: perspective(90px) rotateX(6deg) scale(1.06);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--m-renk, var(--vurgu)) 70%, #000),
+                0 5px 14px color-mix(in srgb, var(--m-renk, var(--vurgu)) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.5); }}
+@media (prefers-reduced-motion: reduce) {{ .st-key-menu button, .st-key-menu button span[data-testid="stIconMaterial"],
+    .st-key-menu button::after {{ transition: none; }} .st-key-menu button:hover {{ transform: none; }} }}
 .st-key-menu button:disabled {{ opacity: 0.45; }}
 /* Sayfa başlığı */
 .sayfa-baslik {{ margin: 0.2rem 0 1rem; }}
@@ -426,12 +558,53 @@ button [data-testid="stMarkdownContainer"], button span:has(> [data-testid="stMa
 .plan-dinlenme {{ margin: auto 0; text-align: center; font-size: 0.72rem; color: var(--soluk); font-style: italic; }}
 .kart .rozet.bugun, .rozet.bugun {{ background: var(--vurgu) !important; color: #fff !important; }}
 /* Kenar çubuğu: fizyoterapist bilgisi */
-.bag-satir {{ border: 1px solid var(--cizgi); border-radius: 12px; padding: 0.55rem 0.75rem; margin: 0.2rem 0 0.6rem; }}
-.bag-satir span {{ display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-                   color: var(--soluk); }}
-.bag-satir b {{ display: block; font-size: 0.9rem; color: var(--murekkep); margin-top: 0.1rem; }}
-.bag-satir small {{ display: block; font-size: 0.78rem; color: var(--soluk); margin-top: 0.2rem; line-height: 1.35; }}
-.st-key-cikis_dugme button {{ min-height: 2.6rem; }}
+/* Kenar çubuğu profil kartı: sağda dişli kutusu (ayarlar olduğu anlaşılsın); fareyle üzerine gelince dişli döner */
+.st-key-profil_kutu {{ position: relative; gap: 0; }}
+.st-key-profil_kutu .st-key-profil_dugme button {{ padding-right: 2.9rem !important; }}
+.st-key-profil_kutu [data-testid="stElementContainer"]:has(.profil-disli) {{ position: absolute; right: 0.6rem; top: 50%;
+    transform: translateY(-50%); width: auto !important; pointer-events: none; }}
+.profil-disli {{ display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 8px;
+                 background: var(--vurgu-zemin); color: var(--vurgu); }}
+.profil-disli svg {{ width: 1.1rem; height: 1.1rem; transition: transform .5s ease; }}
+.st-key-profil_kutu:has(button:hover:not(:disabled)) .profil-disli svg {{ transform: rotate(90deg); }}
+.st-key-profil_kutu:has(button:disabled) .profil-disli {{ opacity: .45; }}
+@media (prefers-reduced-motion: reduce) {{ .profil-disli svg {{ transition: none; }} }}
+/* Kenar çubuğu: spor hocası kartı (bağlı değilken kesik çizgili davet kutusu, bağlıyken kişi kartı) */
+.hoca-davet {{ border: 1.5px dashed color-mix(in srgb, var(--vurgu) 45%, var(--cizgi)); border-radius: 12px;
+               background: color-mix(in srgb, var(--vurgu-zemin) 55%, transparent); padding: 0.75rem 0.7rem;
+               margin: 0.2rem 0 0.6rem; text-align: center; }}
+.hoca-davet > svg {{ width: 1.6rem; height: 1.6rem; color: var(--vurgu); }}
+.hoca-davet b {{ display: block; font-size: 0.9rem; color: var(--murekkep); margin-top: 0.15rem; }}
+.hoca-davet small {{ display: block; font-size: 0.78rem; color: var(--soluk); margin-top: 0.1rem; line-height: 1.35; }}
+.hoca-ad {{ display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.45rem; padding: 0.2rem 0.55rem;
+            font-size: 0.8rem; font-weight: 700; color: var(--vurgu); background: var(--yuzey); border-radius: 8px;
+            border: 1px solid color-mix(in srgb, var(--vurgu) 30%, var(--cizgi)); cursor: var(--imlec-el) !important;
+            transition: background .15s; user-select: none; }}
+.hoca-ad:hover {{ background: var(--vurgu-zemin); }}
+.hoca-ad:focus-visible {{ outline: 2px solid var(--vurgu); outline-offset: 2px; }}
+.hoca-ad svg {{ width: 0.85rem; height: 0.85rem; }}
+.hoca-ad.kopyalandi {{ color: var(--yesil); border-color: var(--yesil); }}
+.hoca-bagli {{ display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--cizgi); border-radius: 12px;
+               background: color-mix(in srgb, var(--yuzey) 55%, transparent); padding: 0.5rem 0.7rem; margin: 0.2rem 0 0.6rem; }}
+.hoca-bagli b {{ display: block; font-size: 0.9rem; color: var(--murekkep); }}
+.hoca-bagli small {{ display: block; font-size: 0.76rem; color: var(--soluk); }}
+.hoca-av {{ position: relative; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center;
+            background: linear-gradient(135deg, var(--su), var(--vurgu)); color: #fff; font-size: 0.8rem; font-weight: 700; }}
+.hoca-av i {{ position: absolute; right: -1px; bottom: -1px; width: 0.6rem; height: 0.6rem; border-radius: 50%;
+              background: var(--yesil); border: 2px solid var(--yuzey); }}
+/* Çıkış: kenar çubuğunun sol alt köşesi. Kenar çubuğu içeriği tam boy sütun olur, düğme margin-top:auto ile en alta
+   itilir; içerik uzunsa menünün altında akışta kalır. Fareyle üzerine gelince kırmızıya döner. */
+[data-testid="stSidebarContent"] {{ display: flex; flex-direction: column; }}
+[data-testid="stSidebarUserContent"] {{ flex: 1 0 auto; display: flex; flex-direction: column; padding-bottom: 0.9rem; }}
+[data-testid="stSidebarUserContent"] > div {{ flex: 1 0 auto; display: flex; flex-direction: column; }}
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] {{ flex: 1 0 auto; }}
+[data-testid="stSidebar"] .st-key-cikis_dugme {{ margin-top: auto; padding-top: 0.8rem; width: auto !important; align-self: flex-start; }}
+.st-key-cikis_dugme button {{ border: none !important; background: transparent !important; box-shadow: none !important;
+    color: var(--soluk) !important; padding: 0.35rem 0.6rem !important; min-height: 0 !important; border-radius: 9px !important;
+    transition: background .15s, color .15s; }}
+.st-key-cikis_dugme button p {{ font-size: 0.88rem; font-weight: 600; }}
+.st-key-cikis_dugme button:hover:not(:disabled) {{ color: #E5484D !important;
+    background: color-mix(in srgb, #E5484D 12%, transparent) !important; }}
 /* Profilim sayfası */
 .st-key-foto_yukle [data-testid="stFileUploaderDropzoneInstructions"],
 [class*="st-key-ornek_yukle_"] [data-testid="stFileUploaderDropzoneInstructions"] {{ display: none; }}  /* "200MB per file": sınır etikette yazıyor */
@@ -502,7 +675,24 @@ button [data-testid="stMarkdownContainer"], button span:has(> [data-testid="stMa
 .ozellik b {{ display: block; color: var(--murekkep); font-size: 0.98rem; }}
 .ozellik span {{ display: block; color: var(--soluk); font-size: 0.88rem; line-height: 1.4; }}
 .giris-ekip {{ margin-top: 1.6rem; color: var(--soluk); font-size: 0.85rem; }}
+/* Giriş ekranı: tam sayfa, sırayla değişen arka plan fotoğrafları (giris_arka_plan) */
+.giris-arka {{ position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--zemin); }}
+.giris-foto {{ position: absolute; inset: 0; opacity: 0; background-size: cover; background-position: right center; }}
+.giris-ortu {{ position: absolute; inset: 0; background: linear-gradient(90deg, var(--zemin) 0%, var(--zemin) 34%,
+               color-mix(in srgb, var(--zemin) 85%, transparent) 44%, var(--foto-ortu) 62%); }}
+.stApp:has(.giris-arka), .stApp:has(.giris-arka) [data-testid="stHeader"] {{ background: transparent; }}
+body:has(.giris-arka) {{ background: var(--zemin); }}
+/* Giriş ekranında tanıtım ve kart sayfanın dikey ortasında dursun (pencere kısaysa yukarıdan başlar, kaydırılır) */
+.stMain:has(.giris-arka) .block-container {{ min-height: 100vh; display: flex; flex-direction: column;
+                                             padding-top: 2rem; padding-bottom: 2rem; }}
+.stMain:has(.giris-arka) .block-container > [data-testid="stVerticalBlock"] {{ justify-content: center; }}
+@media (max-width: 760px) {{ .giris-ortu {{ background: color-mix(in srgb, var(--zemin) 80%, transparent); }} }}
+@media (prefers-reduced-motion: reduce) {{ .giris-foto {{ animation: none !important; }} .giris-foto:first-child {{ opacity: 1; }} }}
 .st-key-giris_karti {{ padding: 1.4rem 1.4rem 0.8rem !important; border-radius: 18px !important; background: var(--yuzey); }}
+/* Kart zemini (yuzey) koyu temada Streamlit'in kutu rengiyle aynı; kutuları ayrıştır */
+.st-key-giris_karti [data-testid="stTextInputRootElement"] {{ background: var(--girdi) !important; border: 1px solid var(--cizgi) !important; }}
+.st-key-giris_karti [data-testid="stTextInputRootElement"] input {{ background: transparent !important; }}
+.st-key-giris_karti [data-testid="stTextInputRootElement"]:focus-within {{ border-color: var(--vurgu) !important; }}
 .giris-baslik b {{ display: block; font-size: 1.5rem; font-weight: 800; color: var(--murekkep); }}
 .giris-baslik span {{ display: block; color: var(--soluk); font-size: 0.92rem; margin: 0.2rem 0 0.4rem; }}
 /* Kamera kurulumu: bugünkü set rozeti */
@@ -624,6 +814,87 @@ LOGO = """<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
 </svg>"""
 
 
+# Hareketli logonun açılınca gösterdiği simgeler (24x24, çizgi): dambıl, esneme, seri, hedef, rozet, takvim, ilerleme
+_LOGO_SIMGELERI = [
+    '<path d="M2 12h2M20 12h2M6 7v10M18 7v10M4 9.5v5M20 9.5v5M6 12h12"/>',
+    '<circle cx="12" cy="4.5" r="1.8"/><path d="M5 9l7 1 7-1M12 10v5l-3 6M12 15l3 6"/>',
+    '<path d="M12 3c1 3.2 4.5 4.6 4.5 9a4.5 4.5 0 0 1-9 0c0-2.2 1-3.4 2.2-4.4 0 2 1 3.2 2.3 3.2 0-3-1.2-5 0-7.8z"/>',
+    '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    '<circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.6 7.5 21l4.5-2.2 4.5 2.2-1.3-7.4"/>',
+    '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
+    '<path d="M4 20h16M5 16l4.5-4.5 3 3L19 8M15 8h4v4"/>',
+]
+
+
+def hareketli_logo(tema_tipi=None, yerlesim="giris", metin=""):
+    """Açılıp egzersiz simgelerini gösteren, kapanıp dönen logo animasyonu (components.html için tam HTML).
+    yerlesim: "giris" = logo solda durur, sağa doğru açılır (giriş ekranı başlığının üstü);
+              "kenar" = "giris" gibi ama küçük (kenar çubuğundaki marka yazısının üstü);
+              "orta" = ortada, altında `metin` (yükleme / analiz bekleme ekranı).
+    tema_tipi: st.context.theme.type; bilinmiyorsa tarayıcının sistem ayarına bakılır.
+    Hareketi azalt ayarı açıksa logo kapalı ve durağan kalır."""
+    renk = {"acik": dict(c1="#DCE9FF", c2="#6F96F5", c3="#2E5BDA", s1="#6F96F5", s2="#2E5BDA", s3="#0B8DA6",
+                         isik="rgba(46,91,218,.35)", yazi=PALET["acik"]["soluk"]),
+            "koyu": dict(c1="#F2FBFF", c2="#4CC3D9", c3="#2E8FC9", s1="#F2FBFF", s2="#4CC3D9", s3="#6F96F5",
+                         isik="rgba(76,195,217,.55)", yazi=PALET["koyu"]["soluk"])}
+    def degiskenler(r):
+        return ";".join(f"--{k}:{v}" for k, v in r.items())
+    if tema_tipi in ("dark", "light"):
+        tema_css = f":root{{{degiskenler(renk['koyu' if tema_tipi == 'dark' else 'acik'])}}}"
+    else:
+        tema_css = (f":root{{{degiskenler(renk['acik'])}}}"
+                    f"@media (prefers-color-scheme: dark){{:root{{{degiskenler(renk['koyu'])}}}}}")
+    simgeler = "".join(
+        f'<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="url(#ikr)" stroke-width="1.9" '
+        f'stroke-linecap="round" stroke-linejoin="round">{s}</svg>' for s in _LOGO_SIMGELERI)
+    alt = f'<div class="metin">{escape(metin)}</div>' if metin else ""
+    # kenar çubuğu ~260 px: daha küçük daireler ve simgeler, simgeler arasında boşluk kalsın
+    k, amin, amax, dg, ikb = (0.68, 24, 32, 20, 18) if yerlesim == "kenar" else (1, 34, 50, 30, 34)
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+{tema_css}
+html,body{{margin:0;height:100%;background:transparent;overflow:hidden;font-family:system-ui,sans-serif}}
+#s{{position:relative;width:100%;height:100%}}
+.dg{{position:absolute;width:{dg}px;height:{dg}px;margin:-{dg/2}px 0 0 -{dg/2}px;border-radius:50%;
+     background:radial-gradient(circle at 35% 30%,var(--c1) 0%,var(--c2) 45%,var(--c3) 100%);box-shadow:0 0 16px var(--isik)}}
+.ik{{position:absolute;width:{ikb}px;height:{ikb}px;margin:-{ikb/2}px 0 0 -{ikb/2}px;filter:drop-shadow(0 0 4px var(--isik))}}
+.metin{{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;color:var(--yazi)}}
+</style></head><body><svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="ikr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset=".6" style="stop-color:var(--s2)"/><stop offset="1" style="stop-color:var(--s3)"/></linearGradient>
+</defs></svg><div id="s">{simgeler}{alt}</div><script>
+const S=document.getElementById('s'),ORTA={str(yerlesim == "orta").lower()},K={k},AMIN={amin},AMAX={amax},DG={dg};
+const mk=()=>{{const d=document.createElement('div');d.className='dg';S.appendChild(d);return d}};
+const ik=[...S.querySelectorAll('.ik')],N=ik.length;
+const iz=[0,1,2].map(()=>[0,1,2].map(mk)),dg=[0,1,2].map(mk);
+const cl=x=>Math.max(0,Math.min(1,x)),io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,oo=x=>1-Math.pow(1-x,3);
+const yay=x=>{{const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}};
+const L=5.6,gecmis=[];let tAn=0,son=performance.now();
+const durgun=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function kare(now){{
+ const dt=Math.min(.05,(now-son)/1000);son=now;if(!durgun)tAn+=dt;
+ const t=tAn%L,W=S.clientWidth,H=S.clientHeight,cy=ORTA?(H-26)/2:H/2;
+ const adim=ORTA?Math.max(AMIN,Math.min(AMAX,(W-4*K*15-30)/(N+1))):Math.max(18,Math.min(AMAX,(W-(18.6*K+DG/2+5)-DG/2-15*K-8)/((N+1)*1.22)));  // sağa açılırken esneme payı ve ışıma dahil sığsın
+ let ac=0;if(t<.6)ac=0;else if(t<1.35)ac=yay(cl((t-.6)/.75));else if(t<3)ac=1;else if(t<3.55)ac=1-io(cl((t-3)/.55));
+ let rot=0;if(t>4&&t<4.9)rot=yay(cl((t-4)/.9))*120;else if(t>=4.9)rot=120;
+ const yr=Math.min(ac,1),a=rot*Math.PI/180;
+ const tb=[[0,-15*K],[-15*K,11*K],[15*K,11*K]].map(([x,y])=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]);
+ // giriş: logo solda, sağa açılır; orta: iki yana açılır
+ const cx=ORTA?W/2:18.6*K+DG/2+5,solK=ORTA?-(N+1)/2*adim*ac:0,sagK=ORTA?(N+1)/2*adim*ac:(N+1)*adim*ac;
+ const pos=[[cx+tb[0][0]+(ORTA?0:adim*ac),cy+tb[0][1]+15*K*yr],[cx+tb[1][0]+solK+(ORTA?0:15*K*yr),cy+tb[1][1]-11*K*yr],[cx+tb[2][0]+sagK,cy+tb[2][1]-11*K*yr]];
+ const ustO=1-.7*cl(ac*1.4),ustOp=1-cl(ac*1.6);
+ dg.forEach((d,i)=>{{d.style.left=pos[i][0]+'px';d.style.top=pos[i][1]+'px';d.style.transform=i?'':'scale('+ustO+')';d.style.opacity=i?1:ustOp}});
+ gecmis.unshift(pos.map(p=>p.slice()));gecmis.length=8;
+ iz.forEach((g,k)=>{{const h=gecmis[2+k*2]||pos;g.forEach((d,i)=>{{d.style.left=h[i][0]+'px';d.style.top=h[i][1]+'px';
+  const v=Math.hypot(h[i][0]-pos[i][0],h[i][1]-pos[i][1]);d.style.opacity=(i?1:ustOp)*Math.min(.35,v/50)*(1-k*.3);d.style.transform=i?'':'scale('+ustO+')'}})}});
+ const merkez=ORTA?(N-1)/2:0;
+ ik.forEach((e,i)=>{{const d=Math.abs(i-merkez),q=cl((ac-d*(ORTA?.12:.07))/(1-(ORTA?.36:.42)));
+  const x=ORTA?cx+(i-merkez)*adim*oo(q):cx+15*K+adim*(1+(i)*oo(q));
+  e.style.left=x+'px';e.style.top=cy+'px';e.style.opacity=q;e.style.transform='scale('+(.35+.65*q)+')';
+  e.style.filter='drop-shadow(0 0 4px var(--isik)) blur('+((1-q)*4).toFixed(1)+'px)'}});
+ requestAnimationFrame(kare)}}
+requestAnimationFrame(kare);
+</script></body></html>"""
+
+
 def ust_bant():
     ekip = f'<p class="ekip">{escape(", ".join(EKIP))}</p>' if EKIP else ""
     return (f'<div class="ust-bant">{LOGO}<div><h1>Egzersiz Takibi</h1>'
@@ -643,21 +914,255 @@ _OZELLIKLER = [
 ]
 
 
-def giris_tanitim():
-    """Giriş ekranının sol tarafı: logo, başlık, kısa açıklama ve dört temel özellik (HTML)."""
+def giris_tanitim(logo=True):
+    """Giriş ekranının sol tarafı: logo, başlık, kısa açıklama ve dört temel özellik (HTML).
+    logo=False: logo yerine üstte ayrı çizilen hareketli logo (hareketli_logo) kullanılır."""
     ozellikler = "".join(
         f'<div class="ozellik"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
         f'stroke-linecap="round" stroke-linejoin="round">{svg}</svg></i><div><b>{baslik}</b><span>{metin}</span></div></div>'
         for svg, baslik, metin in _OZELLIKLER)
     ekip = f'<p class="giris-ekip">{escape(" · ".join(EKIP))}</p>' if EKIP else ""
-    return (f'<div class="giris-tanitim">{LOGO}<h1>Egzersiz Takibi</h1>'
+    return (f'<div class="giris-tanitim">{LOGO if logo else ""}<h1>Egzersiz Takibi</h1>'
             f'<p class="giris-alt">Evde yapılan egzersizin doğruluğunu kamerayla ölçer: tekrarları sayar, '
             f'hatalı formu anında uyarır, spor hocası ilerlemeyi takip eder.</p><div class="ozellikler">{ozellikler}</div>{ekip}</div>')
 
 
-def marka():
-    """Kenar çubuğunun en üstündeki küçük logo ve uygulama adı (giriş sonrası her sayfada)."""
-    return (f'<div class="marka">{LOGO}<div><b>Egzersiz Takibi</b>'
+# Giriş ekranı arka planında sırayla değişen fotoğraflar (static/giris/, kaynaklar KAYNAK.md'de).
+# (dosya, aynala): aynalanan fotoğrafta kişi sağa geçer, yazıların arkasında kalmaz.
+GIRIS_FOTOLARI = [("1.jpg", False), ("2.jpg", False), ("3.jpg", True), ("4.jpg", False)]
+FOTO_SURE = 6  # her fotoğrafın ekranda kalma süresi (s)
+
+
+def giris_arka_plan():
+    """Giriş ekranı için tam sayfa, sırayla değişen fotoğraf katmanları (yalnızca CSS animasyonu).
+    Soldaki örtü yazıların okunmasını sağlar; renkler tema değişkenlerinden (--zemin) gelir."""
+    n, toplam = len(GIRIS_FOTOLARI), len(GIRIS_FOTOLARI) * FOTO_SURE
+    gorunur = 100 / n            # her fotoğrafın döngüdeki payı (%)
+    gecis = 1.5 / toplam * 100   # 1,5 sn yumuşak geçiş (%)
+    katmanlar, kurallar = [], []
+    for i, (dosya, ayna) in enumerate(GIRIS_FOTOLARI):
+        sinif = "giris-foto ayna" if ayna else "giris-foto"
+        katmanlar.append(f'<div class="{sinif}" style="background-image:url(app/static/giris/{dosya});'
+                         f'animation-delay:{i * FOTO_SURE - 1.5}s"></div>')  # -1,5: ilki açılışta hemen görünsün
+    for ad, on in (("giris-foto", ""), ("giris-foto-ayna", "scaleX(-1) ")):
+        kurallar.append(
+            f"@keyframes {ad} {{ 0% {{ opacity: 0; transform: {on}scale(1.03); }} "
+            f"{gecis:.2f}% {{ opacity: 1; }} {gorunur:.2f}% {{ opacity: 1; }} "
+            f"{gorunur + gecis:.2f}% {{ opacity: 0; transform: {on}scale(1.09); }} 100% {{ opacity: 0; }} }}")
+    return (f"<style>{''.join(kurallar)}"
+            f".giris-foto {{ animation: giris-foto {toplam}s linear infinite; }}"
+            f".giris-foto.ayna {{ animation-name: giris-foto-ayna; }}</style>"
+            f'<div class="giris-arka" aria-hidden="true">{"".join(katmanlar)}<div class="giris-ortu"></div></div>')
+
+
+# İç sayfaların arka planındaki ışık kürelerinin renkleri (camgöbeği, mavi, koyu mavi, açık camgöbeği)
+_KURE_RENK = {"koyu": ("rgba(76,195,217,.30)", "rgba(111,150,245,.28)", "rgba(46,143,201,.26)", "rgba(159,216,240,.20)"),
+              "acik": ("rgba(11,141,166,.30)", "rgba(46,91,218,.26)", "rgba(111,150,245,.30)", "rgba(76,195,217,.28)")}
+
+# İç sayfaların arka planı: kartlardaki egzersiz figürleri küçük ve soluk, kendi hareketlerini yaparak çapraz kayar.
+# 5x2 figürlük tek bir döşeme SVG'si CSS arka planı olarak tekrarlanır (binlerce öğe yerine tek resim).
+_DOSEME_EN, _DOSEME_BOY, _FIGUR_OLCEK = 220, 112, 0.27
+
+
+@functools.lru_cache(maxsize=8)
+def _figur_dosemesi(tema, hareketli=True):
+    """Arka plan döşemesi (data URI). tema: "acik"/"koyu"; figürler tema renkleriyle çizilir
+    (resim içindeki SVG sayfanın CSS değişkenlerini göremez)."""
+    import base64
+    import re
+    renk = PALET[tema]
+    sira = list(POZLAR)
+    tanimlar = "".join(  # her figür bir kez tanımlanır, döşemede <use> ile tekrar kullanılır
+        f'<g id="f{i}">{_hareketli_figur(*POZLAR[e][:3]) if hareketli else _figur(POZLAR[e][1], POZLAR[e][2])}</g>'
+        for i, e in enumerate(sira))
+    parcalar = []
+    for r in range(2):
+        for c in range(5):
+            i = (c + r * 2) % 5
+            x, y = c * 44 + (22 if r else 0), r * 56
+            for kx in ((x, x - _DOSEME_EN) if x + 130 * _FIGUR_OLCEK > _DOSEME_EN else (x,)):  # taşan figür karşı kenardan sürsün
+                parcalar.append(f'<use href="#f{i}" transform="translate({kx},{y}) scale({_FIGUR_OLCEK})"/>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{_DOSEME_EN}" height="{_DOSEME_BOY}" '
+           f'viewBox="0 0 {_DOSEME_EN} {_DOSEME_BOY}"><defs>{tanimlar}</defs>{"".join(parcalar)}</svg>')
+    svg = re.sub(r"var\(--([a-z-]+)\)", lambda m: renk[m.group(1).replace("-", "_")], svg)
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+
+KENAR_FIGUR_SURE = FIGUR_SURE * 2  # kenar çubuğundaki büyük figür her egzersizi iki tekrar gösterir
+
+
+@functools.lru_cache
+def _kenar_figuru(tema, egzersiz, hareketli=True):
+    """Kenar çubuğunun altındaki büyük figür (data URI): tek egzersiz, tema renkleriyle."""
+    import base64
+    import re
+    bas, dip, izlenen = POZLAR[egzersiz][:3]
+    ic = _hareketli_figur(bas, dip, izlenen) if hareketli else _figur(bas, izlenen)
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 6 130 142">{ic}</svg>'
+    svg = re.sub(r"var\(--([a-z-]+)\)", lambda m: PALET[tema][m.group(1).replace("-", "_")], svg)
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+def kenar_arka_plan(tema_tipi=None):
+    """Kenar çubuğunun arka planı (HTML, st.container(key="kenar_arka") içine): üstte logonun arkasından
+    aşağı doğru solan, yavaşça nefes alan mavi ışık; altta soluk, büyük bir figür sırayla egzersizleri yapar
+    (her biri iki tekrar, geçişte yumuşakça değişir). Kamera açıkken çağrılmamalı.
+    Hareketi azalt ayarında ışık sabit, figür ilk egzersizde durur."""
+    sira = list(POZLAR)
+    n = len(sira)
+
+    def kural(tema, secici=":root"):
+        p = [f"{secici} .kenar-figur.f{i} {{ background-image: url({_kenar_figuru(tema, e)}); }}" for i, e in enumerate(sira)]
+        p.append(f"{secici} .kenar-figurler {{ opacity: {'.2' if tema == 'koyu' else '.16'}; }}")
+        p.append(f"@media (prefers-reduced-motion: reduce) {{ {secici} .kenar-figur.f0 {{ "
+                 f"background-image: url({_kenar_figuru(tema, sira[0], False)}); }} }}")
+        return "".join(p)
+    if tema_tipi in ("dark", "light"):
+        tema_css = kural("koyu" if tema_tipi == "dark" else "acik")
+    else:
+        tema_css = kural("acik") + f"@media (prefers-color-scheme: dark) {{ {kural('koyu')} }}"
+    gorunur = 100 / n
+    return (f"<style>{tema_css}"
+            "[data-testid='stSidebarContent'] { isolation: isolate; }"
+            ".st-key-kenar_arka { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }"
+            ".st-key-kenar_arka div:not(.kenar-isik):not(.kenar-figurler):not(.kenar-figur) { position: static !important; }"
+            ".kenar-isik { position: absolute; left: -20%; right: -20%; top: -40px; height: 420px; "
+            "background: radial-gradient(ellipse 65% 60% at 32% 24%, color-mix(in srgb, var(--vurgu) 48%, transparent), "
+            "color-mix(in srgb, var(--su) 22%, transparent) 50%, transparent 78%); "
+            "animation: kenar-nefes 7s ease-in-out infinite alternate; transform-origin: 32% 15%; }"
+            "@keyframes kenar-nefes { from { opacity: .7; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }"
+            ".kenar-figurler { position: absolute; left: 50%; bottom: 3.4rem; width: 150px; height: 165px; transform: translateX(-50%); }"
+            ".kenar-figur { position: absolute; inset: 0; background: center bottom / contain no-repeat; opacity: 0; "
+            f"animation: kenar-figur {KENAR_FIGUR_SURE * n:.1f}s linear infinite; }}"
+            f"@keyframes kenar-figur {{ 0% {{ opacity: 0; }} 2% {{ opacity: 1; }} {gorunur - 2:.1f}% {{ opacity: 1; }} "
+            f"{gorunur + 1:.1f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}"
+            + "".join(f".kenar-figur.f{i} {{ animation-delay: {i * KENAR_FIGUR_SURE:.1f}s; }}" for i in range(n))
+            + "@media (prefers-reduced-motion: reduce) { .kenar-isik, .kenar-figur { animation: none; } "
+              ".kenar-figur.f0 { opacity: 1; } }"
+            "</style><div class='kenar-isik'></div><div class='kenar-figurler' aria-hidden='true'>"
+            + "".join(f"<div class='kenar-figur f{i}'></div>" for i in range(n)) + "</div>")
+
+def cam_betigi():
+    """Ana alandaki çerçeveli kutulara (st.container(border=True)) "cam-kutu" sınıfı ekleyen betik (components.html).
+    Streamlit çerçeveli kutuyu CSS ile ayırt edilebilecek bir işaretle çizmediği için kenarlığı olanlar bulunur;
+    sayfa değiştikçe MutationObserver ile tekrar işaretlenir. Gözcü ana sayfaya <script> olarak eklenir:
+    components.html çerçevesi Streamlit tarafından yeniden oluşturulunca çerçevenin içindeki kod ölür,
+    ana sayfadaki kod ise sayfa açık kaldıkça çalışmaya devam eder."""
+    gozcu = """
+(function () {
+  if (window.__camKutuGozcu) return;
+  let bekliyor = false;
+  const isaretle = () => {
+    bekliyor = false;
+    document.querySelectorAll('[data-testid="stMain"] [data-testid="stVerticalBlock"]:not(.cam-kutu)').forEach(e => {
+      const s = getComputedStyle(e);
+      if (s.borderTopStyle !== "none" && parseFloat(s.borderTopWidth) > 0) e.classList.add("cam-kutu");
+    });
+  };
+  const planla = () => { if (!bekliyor) { bekliyor = true; setTimeout(isaretle, 30); } };
+  window.__camKutuGozcu = new MutationObserver(planla);
+  window.__camKutuGozcu.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
+  isaretle();
+})();"""
+    return ("<script>const D = window.parent.document;"
+            "if (!D.getElementById('cam-gozcu')) {"
+            "const b = D.createElement('script'); b.id = 'cam-gozcu'; b.textContent = " + json.dumps(gozcu) + ";"
+            "D.head.appendChild(b); }"
+            "if (!D.getElementById('kopya-betik')) {"
+            "const k = D.createElement('script'); k.id = 'kopya-betik'; k.textContent = " + json.dumps(_KOPYA_BETIK) + ";"
+            "D.head.appendChild(k); }</script>")
+
+
+# Kenar çubuğundaki "@kullanıcı adı" etiketi (hoca_karti): tıklanınca ya da Enter/boşlukla panoya kopyalar
+_KOPYA_BETIK = """
+(function () {
+  if (window.__kopyaDinleyici) return;
+  window.__kopyaDinleyici = true;
+  const kopyala = (e) => {
+    const m = e.textContent.trim();
+    const bitti = () => {
+      if (e.classList.contains("kopyalandi")) return;
+      const eski = e.innerHTML;
+      e.classList.add("kopyalandi");
+      e.textContent = "Kopyalandı ✓";
+      setTimeout(() => { e.innerHTML = eski; e.classList.remove("kopyalandi"); }, 1400);
+    };
+    const yedek = () => {
+      const t = document.createElement("textarea"); t.value = m; document.body.appendChild(t);
+      t.select(); try { document.execCommand("copy"); bitti(); } catch (_) {} t.remove();
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(e.dataset.kopya).then(bitti, yedek); else yedek();
+  };
+  document.addEventListener("click", (o) => { const e = o.target.closest(".hoca-ad"); if (e) kopyala(e); });
+  document.addEventListener("keydown", (o) => {
+    const e = o.target.closest && o.target.closest(".hoca-ad");
+    if (e && (o.key === "Enter" || o.key === " ")) { o.preventDefault(); kopyala(e); }
+  });
+})();"""
+
+
+def figur_arka_plan(tema_tipi=None):
+    """Giriş sonrası sayfaların arka planı (HTML): sayfanın arkasında sabit, kayan figür deseni.
+    Kamera açıkken çağrılmamalı (dikkat dağıtmasın). Hareketi azalt ayarında desen durur ve figürler sabit pozdadır."""
+    def kural(tema, secici=":root"):
+        kure = _KURE_RENK[tema]
+        return (f"{secici} .figur-arka {{ background-image: url({_figur_dosemesi(tema)}); "
+                f"opacity: {'.2' if tema == 'koyu' else '.17'}; }}"
+                f"{secici} .kure-arka {{ " + " ".join(f"--k{i}: {r};" for i, r in enumerate(kure, 1)) + " }"
+                f"@media (prefers-reduced-motion: reduce) {{ {secici} .figur-arka {{ animation: none; "
+                f"background-image: url({_figur_dosemesi(tema, hareketli=False)}); }} }}")
+    if tema_tipi in ("dark", "light"):
+        tema_css = kural("koyu" if tema_tipi == "dark" else "acik")
+    else:
+        tema_css = kural("acik") + f"@media (prefers-color-scheme: dark) {{ {kural('koyu')} }}"
+    return (f"<style>{tema_css}"
+            f".figur-arka {{ position: fixed; inset: 0; z-index: -1; pointer-events: none; "
+            f"background-size: {_DOSEME_EN}px {_DOSEME_BOY}px; animation: figur-kay 24s linear infinite; }}"
+            f"@keyframes figur-kay {{ from {{ background-position: 0 0; }} "
+            f"to {{ background-position: -{_DOSEME_EN}px -{_DOSEME_BOY}px; }} }}"
+            f".stApp:has(.figur-arka), .stApp:has(.figur-arka) [data-testid=\"stHeader\"] {{ background: transparent; }}"
+            f"body:has(.figur-arka) {{ background: var(--zemin); }}"
+            # Işık küreleri: figürlerin arkasında büyük, bulanık ışıklar çok yavaş süzülür (logodaki küre renkleri)
+            f".kure-arka {{ position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }}"
+            f".kure-arka i {{ position: absolute; border-radius: 50%; filter: blur(40px); }}"
+            f".kure-arka i:nth-child(1) {{ width: 46vw; height: 46vw; left: -8vw; top: -12vw; "
+            f"background: radial-gradient(circle, var(--k1), transparent 68%); animation: kure1 38s ease-in-out infinite alternate; }}"
+            f".kure-arka i:nth-child(2) {{ width: 40vw; height: 40vw; right: -10vw; top: 8vh; "
+            f"background: radial-gradient(circle, var(--k2), transparent 68%); animation: kure2 46s ease-in-out infinite alternate; }}"
+            f".kure-arka i:nth-child(3) {{ width: 50vw; height: 50vw; left: 22vw; bottom: -26vw; "
+            f"background: radial-gradient(circle, var(--k3), transparent 68%); animation: kure3 54s ease-in-out infinite alternate; }}"
+            f".kure-arka i:nth-child(4) {{ width: 24vw; height: 24vw; left: 48vw; top: 18vh; "
+            f"background: radial-gradient(circle, var(--k4), transparent 68%); animation: kure4 32s ease-in-out infinite alternate; }}"
+            f"@keyframes kure1 {{ to {{ transform: translate(14vw, 10vh) scale(1.1); }} }}"
+            f"@keyframes kure2 {{ to {{ transform: translate(-16vw, 18vh) scale(.92); }} }}"
+            f"@keyframes kure3 {{ to {{ transform: translate(-12vw, -14vh) scale(1.08); }} }}"
+            f"@keyframes kure4 {{ to {{ transform: translate(10vw, 24vh) scale(1.2); }} }}"
+            f"@media (prefers-reduced-motion: reduce) {{ .kure-arka i {{ animation: none; }} }}"
+            # Buzlu cam: çerçeveli kutular (cam_betigi işaretler) arkadaki figürleri bulanıklaştırır, kürelerin rengini alır
+            f"body:has(.figur-arka) .cam-kutu {{ background: color-mix(in srgb, var(--yuzey) 62%, transparent) !important; "
+            f"-webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); "
+            f"box-shadow: 0 6px 20px rgba(0, 0, 0, .08); }}"
+            f"body:has(.figur-arka) .cam-kutu[class*=\"st-key-kart_sec_\"] {{ "
+            f"background: color-mix(in srgb, var(--vurgu-zemin) 78%, transparent) !important; }}"
+            # Cam kutudaki giriş alanları: Streamlit'in kutu rengi koyu camla aynı tonda kalıyordu; ayrı zemin + kenarlık
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stNumberInputContainer\"], "
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stSelectbox\"] div:has(> input), "
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stTextInputRootElement\"], "
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stTextArea\"] textarea {{ "
+            f"background: var(--girdi) !important; border: 1px solid var(--cizgi) !important; }}"
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stNumberInputContainer\"]:focus-within, "
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stSelectbox\"] div:has(> input):focus-within, "
+            f"body:has(.figur-arka) .cam-kutu [data-testid=\"stTextInputRootElement\"]:focus-within {{ "
+            f"border-color: var(--vurgu) !important; }}</style>"
+            f'<div class="kure-arka" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'
+            f'<div class="figur-arka" aria-hidden="true"></div>')
+
+
+def marka(logo=True):
+    """Kenar çubuğunun en üstündeki küçük logo ve uygulama adı (giriş sonrası her sayfada).
+    logo=False: logo yerine üstte ayrı çizilen hareketli logo (hareketli_logo "kenar") kullanılır."""
+    return (f'<div class="marka">{LOGO if logo else ""}<div><b>Egzersiz Takibi</b>'
             '<small>Poz tahmini ile hareket analizi</small></div></div>')
 
 
@@ -991,11 +1496,59 @@ def _mini_altigen(renk):
             f'stroke="{renk}" stroke-width="2" stroke-linejoin="round"/></svg>')
 
 
+# Özet kartlarının 3B görünümlü simgeleri (animasyonlar css() içinde .oz-alev / .oz-rozet / .oz-kupa)
+_ALEV_3B = """<svg class="oz3 oz-alev{sonuk}" viewBox="0 0 32 40" aria-hidden="true"><defs>
+<radialGradient id="oz-a-isik" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFB347" stop-opacity=".9"/><stop offset="1" stop-color="#FF6A00" stop-opacity="0"/></radialGradient>
+<linearGradient id="oz-a-dis" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#E8380D"/><stop offset=".55" stop-color="#FF7A00"/><stop offset="1" stop-color="#FFB020"/></linearGradient>
+<linearGradient id="oz-a-orta" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF9500"/><stop offset="1" stop-color="#FFD43B"/></linearGradient>
+<linearGradient id="oz-a-ic" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF6D5"/><stop offset="1" stop-color="#FFE680"/></linearGradient>
+<linearGradient id="oz-a-golge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#7A1A00" stop-opacity=".35"/></linearGradient>
+</defs>
+<ellipse class="isik" cx="16" cy="31" rx="13" ry="8" fill="url(#oz-a-isik)"/>
+<g class="k dis"><path d="M16 2C18 9 26 13 26 24C26 31 21.5 36 16 36C10.5 36 6 31 6 24C6 18 10 15 11 10C13 13 14 15 15 15C15 10 14 6 16 2Z" fill="url(#oz-a-dis)"/>
+<path d="M16 2C18 9 26 13 26 24C26 31 21.5 36 16 36C19 33 21 29 20.5 24C20 18 17 12 16 2Z" fill="url(#oz-a-golge)"/></g>
+<path class="k orta" d="M16 12C17 17 22 19 22 26C22 30.5 19.3 33.5 16 33.5C12.7 33.5 10 30.5 10 26C10 22 13 20 14 17C15 19 16 19.5 16.5 19.5C16.5 17 15.5 15 16 12Z" fill="url(#oz-a-orta)"/>
+<path class="k ic" d="M16 22C17 25 19.5 26 19.5 29C19.5 31.4 18 33 16 33C14 33 12.5 31.4 12.5 29C12.5 26.5 14.5 25.5 16 22Z" fill="url(#oz-a-ic)"/>
+<circle class="kv" cx="13" cy="14" r="1.1" fill="#FFC94D"/><circle class="kv kv2" cx="19" cy="11" r=".9" fill="#FFB020"/><circle class="kv kv3" cx="16" cy="8" r=".8" fill="#FFE08A"/>
+</svg>"""
+
+_ROZET_3B = """<svg class="oz3 oz-rozet" viewBox="0 0 32 40" aria-hidden="true"><defs>
+<linearGradient id="oz-r-yuz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9C2FF"/><stop offset=".5" stop-color="#C77DFF"/><stop offset="1" stop-color="#9B4DE0"/></linearGradient>
+<linearGradient id="oz-r-isik" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="oz-r-kes"><path d="M16 3 29 10.5v15L16 33 3 25.5v-15z"/></clipPath>
+</defs>
+<ellipse class="oz-rozet-golge" cx="16" cy="37.5" rx="9" ry="1.8" fill="#6B2FA0"/>
+<path d="M16 3 29 10.5 24 13.2 16 8.6z" fill="#F3DBFF"/><path d="M29 10.5v15l-5-2.8v-9.5z" fill="#A855E8"/>
+<path d="M29 25.5 16 33v-5.6l8-4.7z" fill="#7E30C2"/><path d="M16 33 3 25.5l5-2.8 8 4.7z" fill="#8C3BD1"/>
+<path d="M3 25.5v-15l5 2.7v9.5z" fill="#C88CFF"/><path d="M3 10.5 16 3v5.6l-8 4.6z" fill="#E3B8FF"/>
+<path d="M16 8.6 24 13.2v9.5L16 27.4 8 22.7v-9.5z" fill="url(#oz-r-yuz)"/>
+<path d="M16 12l1.3 2.7 3 .4-2.2 2.1.5 3L16 18.8l-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff" opacity=".9"/>
+<g clip-path="url(#oz-r-kes)"><rect class="parilti" x="2" y="0" width="7" height="40" fill="url(#oz-r-isik)" transform="skewX(-18)"/></g>
+</svg>"""
+
+_KUPA_3B = """<svg class="oz3 oz-kupa" viewBox="0 0 32 40" aria-hidden="true"><defs>
+<linearGradient id="oz-k-altin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".35" stop-color="#FFC928"/><stop offset=".75" stop-color="#E9A000"/><stop offset="1" stop-color="#B87400"/></linearGradient>
+<linearGradient id="oz-k-taban" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C98A16"/><stop offset=".5" stop-color="#9A6409"/><stop offset="1" stop-color="#6E4504"/></linearGradient>
+<linearGradient id="oz-k-isik" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="oz-k-kes"><path d="M8.5 5H23.5V13C23.5 18.5 20.2 22 16 22C11.8 22 8.5 18.5 8.5 13Z"/></clipPath>
+</defs>
+<ellipse cx="16" cy="37.6" rx="9.5" ry="1.6" fill="#8A5A00" opacity=".3"/>
+<g class="govde">
+<path d="M8.6 7.5H5C5 12.5 6.8 15.6 9.8 16.6" fill="none" stroke="#C98A10" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M23.4 7.5H27C27 12.5 25.2 15.6 22.2 16.6" fill="none" stroke="#E0A21A" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M8.5 5H23.5V13C23.5 18.5 20.2 22 16 22C11.8 22 8.5 18.5 8.5 13Z" fill="url(#oz-k-altin)"/>
+<ellipse cx="16" cy="5" rx="7.5" ry="1.7" fill="#FFF1C4"/><ellipse cx="16" cy="5.2" rx="6" ry="1" fill="#D99A0E"/>
+<path d="M16 9.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6L16 15.2l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#FFF6D8"/>
+<g clip-path="url(#oz-k-kes)"><rect class="parilti" x="4" y="0" width="5" height="26" fill="url(#oz-k-isik)" transform="skewX(-15)"/></g>
+<path d="M14.3 21.5h3.4l.6 5h-4.6z" fill="url(#oz-k-altin)"/>
+<rect x="11" y="26.3" width="10" height="3.4" rx="1" fill="url(#oz-k-altin)"/>
+<path d="M9.8 29.6H22.2L23.4 35.4H8.6Z" fill="url(#oz-k-taban)"/><rect x="12.6" y="31.2" width="6.8" height="2.4" rx=".6" fill="#FFD866" opacity=".85"/>
+</g></svg>"""
+
+
 def ozet_kartlari(seri, en_uzun, rozetler, lig_satiri):
     """Ana sayfadaki üç özet kartı (HTML): seri, rozet seviyeleri, haftalık lig.
     lig_satiri: (büyük yazı, alt yazı) ör. ("#2", "120 puan · 3 gün kaldı")."""
-    alev_renk = "#FF9600" if seri else _KILITLI[0]
-    alev = f'<svg viewBox="0 0 24 24"><path d="{_ALEV}" fill="{alev_renk}"/></svg>'
     kazanilan = sum(1 for r in rozetler if r["seviye"])
     siradaki = max((r for r in rozetler if not r["tamam"]), key=lambda r: r["deger"] / r["hedef"], default=None)
     if siradaki:  # en çok ilerlemiş, henüz bitmemiş rozet: sporcunun bir sonraki hedefi
@@ -1005,16 +1558,16 @@ def ozet_kartlari(seri, en_uzun, rozetler, lig_satiri):
     else:
         siradaki_html = "<small>Bütün rozetler tamamlandı</small>"
     lig_buyuk, lig_alt = lig_satiri
-    buyuk_altigen = _mini_altigen(ROZET_STIL["tekrar"][0]).replace("<svg ", '<svg style="width:30px;height:32px" ')
     return (
         '<div class="ozet-satir">'
-        f'<div class="ozet-kart"><div class="ikon" style="background:rgba(255,150,0,.14)">{alev}</div>'
+        f'<div class="ozet-kart"><div class="ikon ik-alev" style="background:rgba(255,150,0,.14)">'
+        f'{_ALEV_3B.replace("{sonuk}", "" if seri else " sonuk")}</div>'
         f'<div><span>Antrenman serisi</span><b>{seri} gün</b><small>En uzun {en_uzun} gün · dinlenme bozmaz</small></div></div>'
-        f'<div class="ozet-kart"><div class="ikon" style="background:rgba(206,130,255,.14)">'
-        f'{buyuk_altigen}</div>'
+        f'<div class="ozet-kart"><div class="ikon ik-rozet" style="background:rgba(206,130,255,.14)">'
+        f'{_ROZET_3B}</div>'
         f'<div style="min-width:0;flex:1"><span>Rozetler</span><b>{kazanilan} / {len(rozetler)}</b>{siradaki_html}</div></div>'
-        f'<div class="ozet-kart"><div class="ikon" style="background:rgba(255,200,0,.14)">'
-        f'<svg viewBox="0 0 24 24">{_KUPA}</svg></div>'
+        f'<div class="ozet-kart"><div class="ikon ik-kupa" style="background:rgba(255,200,0,.14)">'
+        f'{_KUPA_3B}</div>'
         f'<div><span>Haftalık lig</span><b>{escape(lig_buyuk)}</b><small>{escape(lig_alt)}</small></div></div>'
         '</div>')
 
@@ -1188,6 +1741,32 @@ def ay_ozeti(seans, gun, tekrar, oran):
 def bas_harfler(ad):
     """"Fatma Aydoğan" -> "FA" (fotoğraf yokken avatarda gösterilir)."""
     return "".join({"i": "İ", "ı": "I"}.get(k[0], k[0].upper()) for k in ad.split()[:2]) or "?"
+
+
+_DAVET_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+               'stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4'
+               'a4 4 0 0 1 4 4v2M16 11h6M19 8v6"/></svg>')
+_KOPYA_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+               'stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/>'
+               '<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>')
+
+DISLI_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+              'stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4'
+              'a1.7 1.7 0 0 0 1 2.5c1.9.5 1.9 3 0 3.5a1.7 1.7 0 0 0-1 2.5c.9 1.6-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1.1'
+              'c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1.1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.5c-1.9-.5-1.9-3 0-3.5'
+              'a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>')
+
+def hoca_karti(kullanici_adi, hocalar):
+    """Kenar çubuğundaki spor hocası kartı (HTML). Hoca yoksa kesik çizgili davet kutusu: kullanıcı adı
+    tıklanınca panoya kopyalanır (cam_betigi'nin eklediği dinleyici). Hoca varsa her biri için kişi kartı."""
+    if hocalar:
+        return "".join(f'<div class="hoca-bagli"><span class="hoca-av">{escape(bas_harfler(ad))}<i></i></span>'
+                       f'<div><b>{escape(ad)}</b><small>Spor hocanız · bağlı</small></div></div>' for ad in hocalar)
+    ad = escape("@" + kullanici_adi)
+    return (f'<div class="hoca-davet">{_DAVET_IKON}<b>Spor hocanızı bağlayın</b>'
+            f'<small>Hocanız sizi bu kullanıcı adıyla ekler</small>'
+            f'<span class="hoca-ad" role="button" tabindex="0" data-kopya="{ad}" '
+            f'title="Kopyalamak için tıklayın">{ad} {_KOPYA_IKON}</span></div>')
 
 
 def avatar_css(anahtar, foto_b64, harfler, boyut, tiklanir=False):

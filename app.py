@@ -30,7 +30,7 @@ from html import escape
 
 from plan import FORM_BONUSU, ilerleme_verisi, uyum, GUN_KISA, GUN_UZUN, SET_PUANI, gun_durumu, gun_plani, lig_puani, gun_metni, hafta_plani, set_metni, sonraki_antrenman
 from rozetler import TANIMLAR, hafta_seridi, kazanilanlar, rozetler, seri_hesapla
-from stil import (PALET, giris_tanitim, avatar_css, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali,
+from stil import (PALET, DISLI_IKON, cam_betigi, kenar_arka_plan, figur_arka_plan, giris_arka_plan, giris_tanitim, hareketli_logo, avatar_css, hoca_karti, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali,
                   ayar_kutucuklari, lig_tablosu, ozet_kartlari, rozet_paneli, ust_bant)
 
 st.set_page_config(page_title="Egzersiz Takibi", page_icon="🦵", layout="wide")
@@ -109,12 +109,15 @@ def oturumu_kapat():
 
 
 def giris_ekrani():
-    """Giriş ekranı: solda uygulamanın tanıtımı, sağda giriş / üye ol kartı."""
+    """Giriş ekranı: solda uygulamanın tanıtımı, sağda giriş / üye ol kartı; arka planda sırayla değişen fotoğraflar."""
     if durum.pop("cerez_sil", False):
         cerez_betigi("", 0)
+    st.markdown(giris_arka_plan(), unsafe_allow_html=True)
     st.write("")
     tanitim, form = st.columns([1.15, 1], gap="large", vertical_alignment="center")
-    tanitim.markdown(giris_tanitim(), unsafe_allow_html=True)
+    with tanitim:
+        components.html(hareketli_logo(st.context.theme.type, "giris"), height=84)  # açılıp kapanan logo
+    tanitim.markdown(giris_tanitim(logo=False), unsafe_allow_html=True)
     with form.container(border=True, key="giris_karti"):
         st.markdown('<div class="giris-baslik"><b>Hoş geldiniz</b>'
                     '<span>Hesabınıza giriş yapın ya da yeni hesap açın.</span></div>', unsafe_allow_html=True)
@@ -965,18 +968,31 @@ def profil_sayfasi(rol_adi):
     st.button("Çıkış yap", icon=":material/logout:", on_click=oturumu_kapat)
 
 
+# Giriş sonrası her sayfanın arkasında kayan egzersiz figürleri (sporcu ve hoca); kamera açıkken yok
+if not durum.canli:
+    st.markdown(figur_arka_plan(st.context.theme.type), unsafe_allow_html=True)
+
 # ---------------- Kenar çubuğu ----------------
 with st.sidebar:
-    st.markdown(marka(), unsafe_allow_html=True)
+    # Kenar çubuğunun tepesinde, kapatma (<<) düğmesinin hizasında küçük ev simgesi: ana sayfaya döner (CSS: stil.py)
+    st.button("", key="ev_dugme", icon=":material/home:", help="Ana sayfa", disabled=durum.canli,
+              on_click=menu_ac, args=("sporcular" if fizyo else "ana",))
+    if durum.canli:  # kamera açıkken hareket dikkati dağıtmasın: sabit logo
+        st.markdown(marka(), unsafe_allow_html=True)
+    else:
+        components.html(hareketli_logo(st.context.theme.type, "kenar"), height=56)  # marka yazısının üstünde
+        components.html(cam_betigi(), height=0)  # çerçeveli kutular buzlu cam (figur_arka_plan CSS'i)
+        with st.container(key="kenar_arka"):  # arka plan: logodan akan ışık + alttaki büyük figür (akıştan çıkar)
+            st.markdown(kenar_arka_plan(st.context.theme.type), unsafe_allow_html=True)
+        st.markdown(marka(logo=False), unsafe_allow_html=True)
     rol_adi = "Spor hocası" if fizyo else "Sporcu"
     st.markdown(avatar_css("profil_dugme", foto_b64(kullanici["id"]), bas_harfler(kullanici["ad_soyad"]), 42),
                 unsafe_allow_html=True)
-    hesap, cikis = st.columns([5, 1], gap="small", vertical_alignment="center")
-    hesap.button(f"**{kullanici['ad_soyad']}**  \n{rol_adi}", key="profil_dugme",
-                 width="stretch", disabled=durum.canli, on_click=profil_ac,
-                 type="primary" if durum.sayfa == "profil" else "secondary")
-    cikis.button("", key="cikis_dugme", icon=":material/logout:", help="Çıkış yap", disabled=durum.canli,
-                 on_click=oturumu_kapat)
+    with st.container(key="profil_kutu"):  # kartın sağındaki dişli: tıklanınca profil ve ayarlar açılır
+        st.button(f"**{kullanici['ad_soyad']}**  \n{rol_adi}", key="profil_dugme", help="Profil ve ayarlar",
+                  width="stretch", disabled=durum.canli, on_click=profil_ac,
+                  type="primary" if durum.sayfa == "profil" else "secondary")
+        st.markdown(f'<span class="profil-disli" aria-hidden="true">{DISLI_IKON}</span>', unsafe_allow_html=True)
     if mesaj := durum.pop("hesap_mesaji", None):
         st.toast(mesaj, icon=":material/check_circle:")
 
@@ -994,13 +1010,7 @@ with st.sidebar:
                 c2.button("Reddet", key=f"istek_red_{istek['id']}", width="stretch",
                           on_click=istek_yanitla, args=(istek["id"], False))
         fizyolar = vt.fizyoterapistleri_getir(kullanici["id"])
-        if fizyolar:
-            st.markdown('<div class="bag-satir"><span>Spor hocanız</span><b>'
-                        + ", ".join(escape(f["ad_soyad"]) for f in fizyolar) + "</b></div>", unsafe_allow_html=True)
-        else:
-            st.markdown(f'<div class="bag-satir"><span>Spor hocası</span><b>Henüz bağlı değil</b>'
-                        f'<small>Kullanıcı adınızı (@{escape(kullanici["kullanici_adi"])}) '
-                        f'spor hocanıza verin.</small></div>', unsafe_allow_html=True)
+        st.markdown(hoca_karti(kullanici["kullanici_adi"], [f["ad_soyad"] for f in fizyolar]), unsafe_allow_html=True)
 
     ana_gorunum = durum.sayfa == "ana" or durum.canli
     if fizyo:
@@ -1022,6 +1032,8 @@ with st.sidebar:
             st.button(etiket, key=f"menu_{ad}", icon=simge, width="stretch",
                       type="primary" if ad == etkin and not durum.canli else "secondary",
                       disabled=durum.canli, on_click=menu_ac, args=(ad,))
+    # Çıkış: kenar çubuğunun sol alt köşesi (CSS ile en alta itilir; kısa pencerede menünün altında akışta kalır)
+    st.button("Çıkış yap", key="cikis_dugme", icon=":material/logout:", disabled=durum.canli, on_click=oturumu_kapat)
     egzersiz = durum.egzersiz
     asagi = yukari = None
     program = durum.program.get(egzersiz) if egzersiz else None  # bu egzersiz hastaya atanmış mı
@@ -1485,7 +1497,7 @@ if durum.sayfa in ("ana", "rozetler", "lig") and not durum.canli:  # seri, rozet
                 alt_yazi = "Bugün dinlenme günü." + (
                     f" Sıradaki antrenman {GUN_UZUN[sonraki_g.weekday()]} günü." if sonraki_g else "")
             else:
-                alt_yazi = "Bir egzersiz seçip antrenmana başlayın."
+                alt_yazi = ""  # program yoksa yönlendirme yazısı özet kartlarının altında, "Egzersiz seçin"in üstünde
             st.markdown(sayfa_basligi(f"Merhaba, {ilk_ad}", alt_yazi), unsafe_allow_html=True)
             # Sıradaki set: sporcu ne yapacağını aramasın, tek düğmeyle başlasın
             sirada = next((p for p in plan_bugun if p["yapilan"] < p["set"]), None)
@@ -1557,6 +1569,8 @@ if durum.sayfa == "dinlenme" and not durum.canli and durum.get("dinlenme"):
 if durum.sayfa == "ana" and not durum.canli:  # kartlar yalnızca ana sayfada; kamera açıkken gizli
     baslik_yazisi = ("Programınız" if programli else
                      f"{hasta['ad_soyad']} için egzersiz atayın" if fizyo else "Egzersiz seçin")
+    if not fizyo and not durum.surumler:
+        st.markdown('<p class="bolum-alt">Bir egzersiz seçip antrenmana başlayın.</p>', unsafe_allow_html=True)
     st.markdown(f'<p class="bolum-baslik">{escape(baslik_yazisi)}</p>', unsafe_allow_html=True)
     kartlar = st.columns(max(3, min(len(gosterilen), 5)), gap="small")  # az egzersizde kartlar çok daralmasın
     for sutun, ad in zip(kartlar, gosterilen):
@@ -1662,9 +1676,14 @@ else:
                             "- Kamera numarasını 1 yapın.\n"
                             "- Linux'ta kamera izni: `ls /dev/video*` ile cihazın göründüğünü kontrol edin.")
                     else:
+                        bekleme = st.empty()  # model yüklenirken (ilk seferde indirilirken) hareketli logo
+                        with bekleme:
+                            components.html(hareketli_logo(st.context.theme.type, "orta", "Poz modeli yükleniyor..."),
+                                            height=150)
                         try:
                             durum.seans = Seans(egzersiz, asagi, yukari, **goruntu_ayar)
                         except Exception as e:
+                            bekleme.empty()
                             kamera.release()
                             st.error(f"Poz modeli yüklenemedi: {e}")
                             st.stop()
@@ -1791,15 +1810,20 @@ else:
             yol = os.path.join(klasor, yuklenen.name)
             with open(yol, "wb") as f:
                 f.write(yuklenen.getbuffer())
+            bekleme = st.empty()  # analiz sürerken hareketli logo; ilerleme çubuğu altında
+            with bekleme:
+                components.html(hareketli_logo(st.context.theme.type, "orta", "Video analiz ediliyor"), height=150)
             cubuk = st.progress(0.0, text="Video işleniyor...")
             try:
                 sonuc = videoyu_isle(yol, egzersiz, asagi, yukari, cikti_klasoru=klasor,
                                      ilerleme=lambda o: cubuk.progress(o, text=f"Video işleniyor... %{o * 100:.0f}"),
                                      **goruntu_ayar)
             except Exception as e:
+                bekleme.empty()
                 cubuk.empty()
                 st.error(f"Analiz başarısız oldu: {e}")
                 st.stop()
+            bekleme.empty()
             cubuk.empty()
             cekim = video_cekim_tarihi(yol)  # eski bir video bugünün planını doldurmasın: çekildiği güne yazılır
             if cekim and cekim.date() != datetime.now().date():
