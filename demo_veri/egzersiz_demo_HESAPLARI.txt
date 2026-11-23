@@ -1,0 +1,22 @@
+SUNUM DEMO VERİSİ (gerçek veri/ klasörünüze dokunulmadı)
+
+Tüm hesapların parolası: demo1234
+
+Spor hocası : sumeyra     (Sümeyra Tosun)
+Sporcular   : fatma       (Fatma Aydoğan – bugünkü hareketi biceps curl; 3 setin 2'si canlı gösterim için bırakıldı, diğer günler squat)
+              zeynep      (Zeynep Arslan – omuz: yana omuz kaldırma + curl)
+              emre        (Emre Demir    – şınav + squat)
+              elif        (Elif Şahin    – hocanın isteği onay bekliyor)
+Spor hocası davet kodu (yeni hoca hesabı için): demo
+
+Uygulamayı bu veriyle açmak (PowerShell, proje klasöründe):
+  cd C:\Users\Eftelya\egzersiz_takibi_uye
+  $env:EGZERSIZ_VERI = "C:\Users\Eftelya\egzersiz_demo_veri"
+  C:\Users\Eftelya\egzersiz_takibi\.venv\Scripts\python.exe -m streamlit run app.py
+
+  (Not: düz "python" komutu Python 3.10'u açıyor ve orada streamlit yok;
+   uygulamanın kütüphaneleri bu .venv içinde kurulu.)
+
+Veriyi sıfırdan yeniden üretmek (sunumdan hemen önce, tarihler bugüne göre kurulur):
+  cd C:\Users\Eftelya\egzersiz_takibi_uye
+  C:\Users\Eftelya\egzersiz_takibi\.venv\Scripts\python.exe C:\Users\Eftelya\egzersiz_demo_veri_kur.py C:\Users\Eftelya\egzersiz_takibi_uye C:\Users\Eftelya\egzersiz_demo_veri

@@ -294,17 +294,20 @@ class Seans:
             yazilar = [(f"Tekrar {sayac.sayi}    Hatalı {sayac.hatali}", 1.0, BEYAZ),
                        (f"Açı {aci:.0f}°    {TARAF_ADI[self.taraf]} yan", 0.8, BEYAZ)]
             yazilar += [(u, 0.8, AMBER) for u in self.son_uyarilar]
-            _yazilar(kare, yazilar)
+            yazili = kare.copy()  # kayda yazılı hâli gider; ekrana yazısız kare döner (bilgi panelde ve bantta)
+            _yazilar(yazili, yazilar)
         elif sonuc.pose_landmarks:
-            _yazilar(kare, [("Eklemler net görünmüyor: tüm vücut kadrajda olsun", 0.8, AMBER)])
+            yazili = kare.copy()
+            _yazilar(yazili, [("Eklemler net görünmüyor: tüm vücut kadrajda olsun", 0.8, AMBER)])
         else:
-            _yazilar(kare, [("Kişi görünmüyor", 0.9, AMBER)])
+            yazili = kare.copy()
+            _yazilar(yazili, [("Kişi görünmüyor", 0.9, AMBER)])
 
         if self.yazici is None:
             h, w = kare.shape[:2]
             self.yazici = cv2.VideoWriter(self.ham_video, cv2.VideoWriter_fourcc(*"mp4v"),
                                           self.fps or 30, (w, h))
-        self.yazici.write(kare)
+        self.yazici.write(yazili)
         return kare
 
     def _taraf_sec(self, noktalar):

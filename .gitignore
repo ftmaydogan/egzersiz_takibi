@@ -30,6 +30,7 @@ env/
 
 # Kullanıcı hesapları ve kayıtlı seanslar (kişisel veri)
 veri/
+!demo_veri/
 
 # Gizli ayarlar (fizyoterapist davet kodu)
 .streamlit/secrets.toml
