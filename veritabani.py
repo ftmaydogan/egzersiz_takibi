@@ -123,7 +123,8 @@ _EK_SUTUNLAR = {"kullanicilar": [("rol", "TEXT NOT NULL DEFAULT 'hasta'"),
                              ("video_ozeti", "TEXT NOT NULL DEFAULT ''"),
                              ("zorlanma", "INTEGER"),               # sporcunun RPE bildirimi (1-10)
                              ("agri", "INTEGER"),                   # 0 yok, 1 hafif, 2 belirgin
-                             ("sporcu_notu", "TEXT NOT NULL DEFAULT ''")],
+                             ("sporcu_notu", "TEXT NOT NULL DEFAULT ''"),
+                             ("video_paylasildi", "INTEGER NOT NULL DEFAULT 0")],  # sporcu bu seansın videosunu hocayla paylaştı mı
                 "esikler": [("hedef_tekrar", "INTEGER NOT NULL DEFAULT 0"),
                             ("sure_siniri", "INTEGER NOT NULL DEFAULT 0"),
                             ("gunler", "TEXT NOT NULL DEFAULT '0123456'"),
@@ -540,6 +541,21 @@ def lig_gorunurluk(kullanici_id, gorunur=None):
         return bool(vt.execute("SELECT lig_gorunur FROM kullanicilar WHERE id = ?", (kullanici_id,)).fetchone()[0])
 
 
+def seans_video_paylasimi(sahip_id, seans_id, paylas=None):
+    """Seansın videosu hocayla paylaşılıyor mu (varsayılan: hayır). paylas verilirse ayarlanır;
+    bunu yalnızca seansın sahibi olan sporcu yapabilir."""
+    with closing(_baglan()) as vt, vt:
+        satir = vt.execute("SELECT kullanici_id, video_paylasildi FROM seanslar WHERE id = ?", (seans_id,)).fetchone()
+        if satir is None or satir["kullanici_id"] != sahip_id:
+            if paylas is not None:
+                raise PermissionError("Videonun paylaşımını yalnızca sporcu değiştirebilir.")
+            return False
+        if paylas is not None:
+            vt.execute("UPDATE seanslar SET video_paylasildi = ? WHERE id = ?", (int(bool(paylas)), seans_id))
+            return bool(paylas)
+        return bool(satir["video_paylasildi"])
+
+
 def lig_verisi(isteyen_id, bugun=None):
     """İsteyenin ligindeki sporcular ve puan hesabı için bu haftaki seansları ile plan sürümleri.
     Hoca için kendi sporcuları; sporcu için hocalarının bütün sporcuları. Ligde gizli olanlar çıkarılır.
@@ -761,6 +777,9 @@ def sonuc_yukle(isteyen_id, seans_id):
         sahip = _seans_sahibi(vt, seans_id)
         if sahip is None or not _erisebilir(vt, isteyen_id, sahip):
             raise PermissionError("Bu seansı görme yetkiniz yok.")
+        # Hocaya video yalnızca sporcu bu seans için paylaşmışsa verilir; kısıtlama burada, dosya yolu verilmeden
+        paylasildi = isteyen_id == sahip or bool(
+            vt.execute("SELECT video_paylasildi FROM seanslar WHERE id = ?", (seans_id,)).fetchone()[0])
     klasor = _klasor(seans_id)
     with open(os.path.join(klasor, "bilgi.json"), encoding="utf-8") as f:
         bilgi = json.load(f)
@@ -769,12 +788,12 @@ def sonuc_yukle(isteyen_id, seans_id):
     return SeansSonucu(**bilgi,
                        kareler=pd.read_parquet(os.path.join(klasor, "kareler.parquet")),
                        tekrarlar=pd.read_parquet(os.path.join(klasor, "tekrarlar.parquet")),
-                       islenmis_video=video if os.path.exists(video) else None)
+                       islenmis_video=video if paylasildi and os.path.exists(video) else None)
 
 
 def geri_bildirim_kaydet(hasta_id, seans_id, zorlanma, agri, not_metni=""):
-    """Sporcu seansın ardından zorlanmasını (1-10) ve ağrısını (0 yok, 1 hafif, 2 belirgin) bildirir."""
-    if not 1 <= int(zorlanma) <= 10 or int(agri) not in (0, 1, 2):
+    """Sporcu seansın ardından zorlanmasını (1-10; 0 = belirtmedi) ve ağrısını (0 yok, 1 hafif, 2 belirgin) bildirir."""
+    if not 0 <= int(zorlanma) <= 10 or int(agri) not in (0, 1, 2):  # zorlanma 0 = belirtilmedi
         raise ValueError("Geçersiz geri bildirim.")
     with closing(_baglan()) as vt, vt:
         if _seans_sahibi(vt, seans_id) != hasta_id:

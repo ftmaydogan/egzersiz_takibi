@@ -200,7 +200,7 @@ h3 {{ font-weight: 600; }}
               border: 2px solid var(--cizgi); border-radius: 16px; margin-bottom: 1rem; background: var(--yuzey); }}
 .seri-sayi {{ display: flex; align-items: center; gap: 0.6rem; min-width: 150px; }}
 .seri-sayi svg {{ width: 44px; height: 52px; flex: none; }}
-.seri-sayi b {{ display: block; font-size: 1.9rem; line-height: 1; color: #FF9600; font-weight: 800; }}
+.seri-sayi b {{ display: block; font-size: 1.9rem; line-height: 1; color: var(--murekkep); font-weight: 800; }}
 .seri-sayi.sonuk b {{ color: var(--soluk); }}
 .seri-sayi small {{ display: block; color: var(--soluk); font-size: 0.82rem; margin-top: 0.2rem; }}
 .hafta {{ display: flex; gap: 0.45rem; flex: 1; justify-content: flex-end; flex-wrap: wrap; }}
@@ -328,10 +328,11 @@ h3 {{ font-weight: 600; }}
 .st-key-takvim [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
 .st-key-takvim [data-testid="stElementContainer"]:has(.tk-bas) {{ margin-bottom: 0.2rem; }}
 /* Sporcu: "Sıradaki" kartı */
-.st-key-bugun_basla {{ border-color: var(--vurgu) !important; background: var(--vurgu-zemin); }}
-.basla-kart span {{ display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-                    color: var(--vurgu); }}
-.basla-kart b {{ display: block; font-size: 1.2rem; color: var(--murekkep); margin: 0.1rem 0; }}
+.st-key-bugun_basla {{ border: 2px solid var(--cizgi) !important; background: var(--yuzey) !important; border-radius: 16px !important; }}
+.basla-kart {{ display: flex; flex-direction: column; gap: 2px; padding: 0.25rem 0.4rem; }}
+.basla-kart span {{ display: block; font-size: 0.8rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+                    color: var(--soluk); }}
+.basla-kart b {{ display: block; font-size: 1.4rem; line-height: 1.2; font-weight: 800; color: var(--murekkep); }}
 .basla-kart small {{ color: var(--soluk); font-size: 0.82rem; }}
 /* Seçili gün paneli */
 .gun-panel-baslik {{ display: flex; align-items: baseline; gap: 0.6rem; margin: 1.2rem 0 0.6rem; }}
@@ -370,8 +371,8 @@ h3 {{ font-weight: 600; }}
 .plan-egz.genis em {{ font-size: 0.8rem; right: 0.8rem; }}
 .plan-egz.tamam {{ border-color: rgba(88,204,2,.6); background: rgba(88,204,2,.12); }}
 .plan-egz.tamam em {{ color: #3FA001; font-size: 0.85rem; }}
-.plan-egz.eksik {{ border-color: rgba(255,150,0,.6); }}
-.plan-egz.eksik em {{ color: #E07E00; }}
+.plan-egz.eksik {{ border-color: var(--vurgu); }}
+.plan-egz.eksik em {{ color: var(--vurgu); }}
 .plan-egz.kacti {{ border-style: dashed; border-color: rgba(255,75,75,.6); }}
 .plan-egz.kacti em {{ color: #E03E3E; }}
 .plan-dinlenme {{ margin: auto 0; text-align: center; font-size: 0.72rem; color: var(--soluk); font-style: italic; }}
@@ -561,6 +562,393 @@ h3 {{ font-weight: 600; }}
 .lig-satir .ad small {{ display: block; color: var(--soluk); font-size: 0.78rem; }}
 .lig-satir .puan {{ font-weight: 700; font-variant-numeric: tabular-nums; }}
 .lig-satir .puan small {{ font-weight: 400; color: var(--soluk); }}
+
+/* ---- Program kartları (sade) ---- */
+.kart-canli {{ gap: 0.5rem; width: 100%; }}
+.kart-sahne {{ position: relative; width: 100%; display: grid; place-items: center; padding: 0.5rem 0 0.2rem; }}
+.kart-sahne .rozet {{ top: 0.2rem; right: 0.2rem; z-index: 1; }}
+.kart-metin {{ margin-bottom: 0.6rem; }}
+.kart-metin b {{ font-size: 1.1rem; }}
+.kart-chip {{ display: inline-block; font-style: normal; font-weight: 700; font-size: 0.8rem; margin-top: 0.3rem;
+              padding: 0.15rem 0.65rem; border-radius: 999px; background: color-mix(in srgb, var(--vurgu) 16%, transparent);
+              color: var(--vurgu); }}
+.kart.kart-oynat svg .durgun {{ display: none; }}
+.kart.kart-oynat svg .hareketli {{ display: inline !important; }}
+
+/* ---- Haftalık lig: podyum ---- */
+.lig-ust {{ align-items: center; gap: 1rem; margin-bottom: 0.2rem; }}
+.lig-sayac {{ background: var(--vurgu-zemin); color: var(--vurgu); border-radius: 999px; padding: 0.2rem 0.8rem;
+              font-weight: 700; white-space: nowrap; }}
+.podyum {{ display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin: 1.3rem auto 1.5rem; max-width: 720px; }}
+.podyum-kisi {{ flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }}
+.podyum-kisi .tac {{ font-size: 1.8rem; line-height: 1; margin-bottom: -0.3rem; display: inline-block;
+                     animation: sallan 2.6s ease-in-out infinite; filter: drop-shadow(0 3px 6px rgba(255, 200, 0, .55)); }}
+@keyframes sallan {{ 0%, 100% {{ transform: rotate(-7deg); }} 50% {{ transform: rotate(7deg); }} }}
+@media (prefers-reduced-motion: reduce) {{ .podyum-kisi .tac {{ animation: none; }} }}
+.lig-avatar {{ display: grid; place-items: center; border-radius: 50%; color: #fff; font-style: normal; font-weight: 800;
+               border: 3px solid var(--yuzey); box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .55); flex: none; }}
+.podyum-kisi b {{ margin-top: 0.5rem; font-size: 1rem; color: var(--murekkep); max-width: 100%;
+                  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.podyum-kisi small {{ color: var(--soluk); font-size: 0.78rem; margin-bottom: 0.55rem; }}
+.podyum-blok {{ width: 100%; border-radius: 14px 14px 4px 4px; display: flex; flex-direction: column; align-items: center;
+                padding-top: 0.7rem; color: #fff; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .38); }}
+.podyum-blok span {{ font-size: 2.3rem; font-weight: 800; line-height: 1; text-shadow: 0 2px 0 rgba(0, 0, 0, .18); }}
+.podyum-blok em {{ font-style: normal; font-weight: 700; font-size: 0.86rem; margin-top: 0.25rem; opacity: .96; }}
+.podyum-kisi.ben .lig-avatar {{ box-shadow: 0 0 0 3px var(--vurgu); }}
+.lig-liste {{ display: flex; flex-direction: column; gap: 0.4rem; }}
+.lig-satir {{ background: var(--yuzey); border: 1px solid var(--cizgi); }}
+.lig-satir .sira {{ color: var(--soluk); }}
+.lig-cubuk {{ height: 6px; background: var(--cizgi); border-radius: 3px; overflow: hidden; margin-top: 0.4rem; }}
+.lig-cubuk i {{ display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--vurgu), #8B5CF6); }}
+
+/* ---- Seans geçmişi takvimi ---- */
+.st-key-takvim {{ gap: 8px; }}
+.st-key-takvim [data-testid="stHorizontalBlock"] {{ gap: 8px; }}
+.ay-adi {{ text-align: left; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }}
+.tk-bas {{ text-align: left; padding-left: 12px; font-size: 0.7rem; letter-spacing: .08em; }}
+[class*="st-key-tk-"] button {{ position: relative; min-height: 86px; padding: 10px 12px !important; border-radius: 14px !important;
+    background: var(--yuzey) !important; border: 1px solid var(--cizgi) !important; box-shadow: none !important;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }}
+[class*="st-key-tk-"] button p {{ font-size: 0.74rem; line-height: 1.5; color: var(--soluk); }}
+[class*="st-key-tk-"] button p > strong {{ font-size: 1.05rem; color: var(--murekkep); }}
+[class*="st-key-tk-"] button:hover {{ transform: translateY(-2px); border-color: var(--soluk) !important;
+    box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .45) !important; }}
+[class*="st-key-tk-"][class*="-iyi"] button {{ background: rgba(46, 158, 62, .10) !important; border-color: rgba(46, 158, 62, .45) !important; }}
+[class*="st-key-tk-"][class*="-orta"] button {{ background: rgba(245, 158, 11, .11) !important; border-color: rgba(245, 158, 11, .5) !important; }}
+[class*="st-key-tk-"][class*="-zayif"] button {{ background: rgba(229, 72, 77, .10) !important; border-color: rgba(229, 72, 77, .45) !important; }}
+[class*="st-key-tk-"][class*="-planli"] button {{ border: 1.5px dashed var(--soluk) !important; background: transparent !important; }}
+[class*="st-key-tk-"][class*="-kacti"] button {{ border: 1.5px dashed rgba(229, 72, 77, .6) !important; background: transparent !important; }}
+[class*="st-key-tk-"][class*="-bos"] button {{ background: transparent !important; }}
+[class*="st-key-tk-"][class*="-bugun"] button {{ border: 2px solid var(--vurgu) !important; box-shadow: none !important; }}
+[class*="st-key-tk-"][class*="-bugun"] button p > strong {{ color: var(--vurgu); }}
+/* Günün programı tamam: köşede net bir yeşil onay işareti */
+[class*="st-key-tk-"][class*="-tamam"] button::after {{ content: ""; position: absolute; top: 9px; right: 9px; width: 20px; height: 20px;
+    border-radius: 50%; background: #2E9E3E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }}
+.tk-lejant {{ justify-content: flex-start; gap: 1.1rem; margin-top: 0.9rem; }}
+
+/* ---- Antrenman: rozet özet kartı ---- */
+.rozet-ozet b em {{ font-style: normal; font-size: 0.9rem; font-weight: 600; color: var(--soluk); }}
+.rozet-ozet .mini-rozetler {{ display: flex; gap: 6px; margin: 0.5rem 0 0.55rem; }}
+.rozet-ozet .mini-rozetler svg {{ filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .28)); }}
+.rozet-ozet .siradaki {{ font-size: 0.8rem; color: var(--soluk); }}
+.rozet-ozet .siradaki b {{ display: inline; font-size: 0.8rem; font-weight: 700; color: var(--murekkep); }}
+.tk-lejant i.tamam-isaret {{ width: 14px; height: 14px; border-radius: 50%; background: #2E9E3E; display: inline-block; vertical-align: -2px; }}
+.rozet-ozet .rozet-not {{ display: block; font-size: 0.72rem; color: var(--soluk); margin: -0.2rem 0 0.5rem; }}
+/* Takvim üst çubuk: düğmeler sade */
+.st-key-ay_geri button, .st-key-ay_ileri button {{ background: transparent !important; border: 1px solid var(--cizgi) !important; min-height: 38px; }}
+.st-key-ay_bugun button {{ background: transparent !important; border: 1px solid var(--cizgi) !important; min-height: 38px; font-size: .85rem; }}
+[class*="st-key-tk-"][class*="-bos"] button {{ border-color: var(--cizgi) !important; opacity: .55; min-height: 70px; }}
+.tk-lejant i.tamam-isaret {{ width: 18px !important; height: 18px !important; margin-right: 2px; background: #2E9E3E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat !important; }}
+.tk-lejant {{ padding-left: 4px; }}
+.tk-lejant i.iyi {{ background: #2E9E3E !important; }} .tk-lejant i.orta {{ background: #F59E0B !important; }} .tk-lejant i.zayif {{ background: #E5484D !important; }}
+.tk-lejant i.planli {{ border: 1.5px dashed var(--soluk) !important; background: transparent !important; }}
+.tk-lejant i.kacti {{ border: 1.5px dashed #E5484D !important; background: transparent !important; }}
+[class*="st-key-tk-"][class*="-iyi"] button {{ background: rgba(46, 158, 62, .26) !important; border-color: #2E9E3E !important; }}
+[class*="st-key-tk-"][class*="-orta"] button {{ background: rgba(245, 158, 11, .26) !important; border-color: #F59E0B !important; }}
+[class*="st-key-tk-"][class*="-zayif"] button {{ background: rgba(229, 72, 77, .24) !important; border-color: #E5484D !important; }}
+[class*="st-key-pano_satir_"] {{ padding: 0.8rem 1rem !important; overflow: visible; }}
+[class*="st-key-pano_satir_"] [data-testid="stMarkdownContainer"] p {{ margin: 0; }}
+[class*="st-key-pano_satir_"] [data-testid="stMarkdownContainer"] {{ line-height: 1.35; }}
+.pano-kisi i {{ min-width: 36px; min-height: 36px; }}
+.pano-kisi b, .pano-kisi small {{ line-height: 1.3; }}
+.pano-hucre .pano-cubuk {{ margin-top: 0.4rem; max-width: 130px; }}
+/* Yol çubuğu: sade, kutusuz */
+.st-key-yol_hoca, .st-key-yol_cubugu {{ width: fit-content !important; max-width: 100%; align-items: center !important; gap: 0.15rem !important;
+    padding: 0 !important; background: transparent !important; border: none !important; border-radius: 0 !important; margin-bottom: 0.3rem; }}
+.st-key-yol_hoca > div {{ width: auto !important; flex: 0 0 auto !important; }}
+.st-key-yol_hoca [data-testid="stMarkdownContainer"] {{ margin: 0 !important; }}
+.st-key-yol_hoca button {{ padding: 0.1rem 0.4rem !important; min-height: 0 !important; color: var(--soluk) !important; }}
+.st-key-yol_hoca button p {{ font-size: 0.95rem; font-weight: 600; }}
+.st-key-yol_hoca button:hover p {{ color: var(--vurgu); text-decoration: underline; text-underline-offset: 3px; }}
+.st-key-yol_hoca .yol-son {{ font-size: 0.95rem; font-weight: 800; color: var(--murekkep); padding-left: 0.4rem; }}
+.st-key-yol_hoca .yol-ayrac {{ color: var(--soluk); opacity: .6; }}
+.st-key-yol_hoca {{ flex-wrap: nowrap !important; min-height: 34px; margin-bottom: 0.6rem; }}
+.st-key-yol_hoca button {{ height: 34px !important; }}
+.st-key-yol_hoca [data-testid="stMarkdownContainer"] p, .st-key-yol_hoca .yol-son, .st-key-yol_hoca .yol-ayrac {{ line-height: 34px !important; margin: 0 !important; display: block; }}
+.st-key-yol_hoca .yol-ayrac {{ padding: 0 0.1rem; font-size: 1.1rem; }}
+.st-key-yol_hoca [data-testid="stElementContainer"] {{ display: flex; align-items: center; }}
+/* Sporcu sayfası: başlık + alt çizgili sekmeler tek blok */
+.st-key-geri_pano {{ margin: 0 0 0.2rem -0.4rem; }}
+.st-key-geri_pano button {{ padding: 0.1rem 0.5rem !important; min-height: 0 !important; color: var(--soluk) !important; }}
+.st-key-geri_pano button p {{ font-size: 0.92rem; font-weight: 600; }}
+.st-key-geri_pano button:hover p, .st-key-geri_pano button:hover {{ color: var(--vurgu) !important; }}
+.sporcu-baslik i {{ width: 46px; height: 46px; }}
+.sporcu-baslik b {{ font-size: 1.45rem; }}
+.st-key-sporcu_sekme {{ width: 100% !important; margin: 0.5rem 0 1.2rem !important; border-bottom: 1px solid var(--cizgi); }}
+.st-key-sporcu_sekme [data-testid="stWidgetLabel"] {{ display: none; }}
+.st-key-sporcu_sekme [role="radiogroup"] {{ gap: 0.3rem !important; background: transparent !important; border: none !important; padding: 0 !important; }}
+.st-key-sporcu_sekme button {{ background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important;
+    border-bottom: 3px solid transparent !important; margin-bottom: -1px; padding: 0.55rem 1rem !important; color: var(--soluk) !important; }}
+.st-key-sporcu_sekme button p {{ font-size: 0.98rem; font-weight: 600; }}
+.st-key-sporcu_sekme button:hover {{ color: var(--murekkep) !important; background: transparent !important; }}
+.st-key-sporcu_sekme button[aria-checked="true"] {{ color: var(--vurgu) !important; border-bottom-color: var(--vurgu) !important; }}
+.st-key-sporcu_sekme button[aria-checked="true"] p {{ font-weight: 800; }}
+/* ---- Haftalık lig: fare üstüne gelince hareket ---- */
+.podyum-kisi {{ transition: transform .22s ease; cursor: default; }}
+.podyum-blok, .lig-avatar {{ transition: transform .22s ease, box-shadow .22s ease, filter .22s ease; }}
+.podyum-kisi:hover {{ transform: translateY(-8px); }}
+.podyum-kisi:hover .podyum-blok {{ box-shadow: inset 0 3px 0 rgba(255, 255, 255, .38), 0 16px 28px -14px rgba(0, 0, 0, .55); filter: brightness(1.06); }}
+.podyum-kisi:hover .lig-avatar {{ transform: scale(1.08); }}
+.lig-satir {{ transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }}
+.lig-satir:hover {{ transform: translateY(-3px) scale(1.005); border-color: var(--vurgu); box-shadow: 0 12px 24px -16px rgba(0, 0, 0, .5); }}
+.lig-satir:hover .lig-cubuk i {{ filter: brightness(1.12); }}
+@media (prefers-reduced-motion: reduce) {{ .podyum-kisi, .lig-satir {{ transition: none; }} .podyum-kisi:hover, .lig-satir:hover {{ transform: none; }} }}
+
+/* ---- Sporcularım: tüm satır tıklanabilir kart ---- */
+[class*="st-key-pano_satir_"] {{ position: relative; padding: 0.85rem 3rem 0.85rem 1rem !important; border: 1px solid var(--cizgi) !important;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }}
+[class*="st-key-pano_satir_"]:hover {{ transform: translateY(-2px); border-color: var(--vurgu) !important; box-shadow: 0 12px 26px -16px rgba(0, 0, 0, .5); }}
+[class*="st-key-pano_satir_"][class*="-uyari"] {{ border-left: 4px solid #E5484D !important; }}
+[class*="st-key-pano_satir_"] [data-testid="stColumn"], [class*="st-key-pano_satir_"] [data-testid="stHorizontalBlock"],
+[class*="st-key-pano_satir_"] [data-testid="stVerticalBlock"] {{ position: static !important; }}
+[class*="st-key-pano_ac_"] {{ position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 3; }}
+[class*="st-key-pano_ac_"] div, [class*="st-key-pano_ac_"] span, [class*="st-key-pano_ac_"] button {{ width: 100% !important; height: 100% !important; }}
+[class*="st-key-pano_ac_"] button {{ opacity: 0; cursor: pointer; min-height: 0 !important; }}
+[class*="st-key-pano_satir_"]::after {{ content: ""; position: absolute; right: 1.15rem; top: 50%; width: 9px; height: 9px;
+    border-right: 2.5px solid var(--soluk); border-top: 2.5px solid var(--soluk); transform: translateY(-50%) rotate(45deg);
+    transition: transform .16s ease, border-color .16s ease; pointer-events: none; }}
+[class*="st-key-pano_satir_"]:hover::after {{ border-color: var(--vurgu); transform: translate(5px, -50%) rotate(45deg); }}
+
+/* ---- Sporcu ekle ---- */
+.st-key-davet_kutu {{ padding: 0.6rem 0.8rem !important; border-radius: 16px !important; }}
+.davet-baslik {{ font-size: 1.1rem; font-weight: 800; color: var(--murekkep); margin: 0 0 0.15rem; }}
+.davet-alt {{ color: var(--soluk); font-size: 0.9rem; margin: 0 0 0.8rem; }}
+.adim-kart {{ border: 1px solid var(--cizgi); border-radius: 16px; background: var(--yuzey); padding: 1.2rem 1.3rem; }}
+.davet-adimlar {{ list-style: none; margin: 0.8rem 0 0; padding: 0; position: relative; }}
+.davet-adimlar li {{ display: flex; gap: 0.85rem; padding-bottom: 1.1rem; position: relative; }}
+.davet-adimlar li:last-child {{ padding-bottom: 0; }}
+.davet-adimlar li:not(:last-child)::before {{ content: ""; position: absolute; left: 14px; top: 30px; bottom: 2px; width: 2px; background: var(--cizgi); }}
+.davet-adimlar i {{ flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
+    font-weight: 800; font-size: 0.85rem; background: var(--vurgu-zemin); color: var(--vurgu); }}
+.davet-adimlar li > div > b {{ display: block; color: var(--murekkep); font-size: 0.95rem; }}
+.davet-adimlar span b {{ color: var(--murekkep); }}
+.davet-adimlar span {{ display: block; color: var(--soluk); font-size: 0.85rem; line-height: 1.45; margin-top: 0.1rem; }}
+[class*="st-key-bekleyen_"] {{ border: 1px solid var(--cizgi); border-radius: 14px; background: var(--yuzey); padding: 0.7rem 1rem; margin-bottom: 0.5rem;
+    transition: border-color .15s ease, transform .15s ease; }}
+[class*="st-key-bekleyen_"]:hover {{ border-color: var(--vurgu); transform: translateY(-1px); }}
+.bekle-kisi {{ display: flex; align-items: center; gap: 0.75rem; }}
+.bekle-kisi i {{ flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
+    font-weight: 800; font-size: 0.85rem; background: var(--vurgu-zemin); color: var(--vurgu); }}
+.bekle-kisi b {{ display: block; color: var(--murekkep); font-size: 0.95rem; }}
+.bekle-kisi small {{ color: var(--soluk); font-size: 0.8rem; }}
+.bekle-chip {{ margin-left: auto; font-style: normal; font-size: 0.74rem; font-weight: 700; padding: 0.15rem 0.65rem; border-radius: 999px;
+    background: rgba(245, 158, 11, .16); color: #B45309; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; }}
+.bekle-chip::before {{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; animation: nabiz 1.6s ease-in-out infinite; }}
+@keyframes nabiz {{ 0%, 100% {{ opacity: 1; transform: scale(1); }} 50% {{ opacity: .35; transform: scale(.7); }} }}
+.bekle-kisi > div {{ min-width: 0; }}
+.bekle-chip {{ margin-left: 0 !important; margin-top: 0.3rem; display: inline-flex !important; }}
+.bekle-kisi small {{ display: block; }}
+.davet-adimlar b, .davet-adimlar span {{ overflow-wrap: anywhere; }}
+/* Sporcularım: satır yüksekliği içeriğe yetsin, sütunlar hizalı kalsın */
+[class*="st-key-pano_satir_"] {{ border-left: 4px solid var(--cizgi) !important; }}
+[class*="st-key-pano_satir_"][class*="-uyari"] {{ border-left-color: #E5484D !important; }}
+[class*="st-key-pano_satir_"]:hover {{ border-left-color: var(--vurgu) !important; }}
+[class*="st-key-pano_satir_"][class*="-uyari"]:hover {{ border-left-color: #E5484D !important; }}
+[class*="st-key-pano_satir_"] .pano-hucre {{ padding: 0.15rem 0 0.35rem; }}
+[class*="st-key-pano_satir_"] .pano-hucre .pano-cubuk {{ margin: 0.45rem 0 0; }}
+/* ---- Sporcularım: hafta şeridi, form eğrisi, durum etiketi ---- */
+.hafta-seridi {{ display: flex; gap: 5px; margin-bottom: 0.35rem; }}
+.hd {{ width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.62rem; font-weight: 800;
+       border: 1.5px solid var(--cizgi); color: var(--soluk); box-sizing: border-box; }}
+.hd.tamam {{ background: #2E9E3E; border-color: #2E9E3E; color: #fff; }}
+.hd.eksik {{ background: rgba(245, 158, 11, .22); border-color: #F59E0B; color: #D97706; }}
+.hd.kacti {{ background: rgba(229, 72, 77, .16); border-color: #E5484D; color: #E5484D; }}
+.hd.plan {{ border: 1.5px dashed var(--soluk); }}
+.hd.yok {{ background: var(--cizgi); border-color: transparent; opacity: .45; }}
+.hd.bugun {{ box-shadow: 0 0 0 2px var(--yuzey), 0 0 0 3.5px var(--vurgu); }}
+.form-hucre {{ display: flex; align-items: center; gap: 0.8rem; }}
+.spark {{ width: 84px; height: 28px; flex: none; overflow: visible; }}
+.durum {{ display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 800; font-size: 0.78rem; padding: 0.18rem 0.7rem; border-radius: 999px; }}
+.durum::before {{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }}
+.durum-acil {{ background: rgba(229, 72, 77, .15); color: #E5484D; }}
+.durum-dikkat {{ background: rgba(245, 158, 11, .17); color: #D97706; }}
+.durum-yolunda {{ background: rgba(46, 158, 62, .15); color: #2E9E3E; }}
+[class*="st-key-pano_satir_"] .pano-hucre small {{ display: block; margin-top: 0.3rem; }}
+[class*="st-key-pano_satir_"] {{ display: block !important; padding: 0.95rem 3rem 0.95rem 1rem !important; }}
+/* Sporcularım: sade satır; içerik taşmasın */
+[class*="st-key-pano_satir_"] {{ padding: 1.05rem 3rem 2rem 1.1rem !important; }}
+[class*="st-key-pano_satir_"] .hafta-seridi {{ margin-bottom: 0.4rem; }}
+.canli-isareti {{ display: block; height: 0; }}
+[data-testid="stElementContainer"]:has(.canli-isareti) {{ margin: 0 !important; height: 0; }}
+/* ---- Canlı ekran: büyük görüntü, durum çerçevesi, büyük uyarı, animasyonlu sayaç ---- */
+[class*="st-key-kamera_cerceve"] img {{ border-radius: 18px; border: 5px solid var(--cizgi); transition: border-color .25s ease, box-shadow .25s ease; }}
+[class*="st-key-kamera_cerceve"]:has(.kdurum.iyi) img {{ border-color: #2E9E3E; }}
+[class*="st-key-kamera_cerceve"]:has(.kdurum.uyari) img {{ border-color: #F59E0B; box-shadow: 0 0 0 7px rgba(245, 158, 11, .28); }}
+.kdurum {{ border-radius: 16px; padding: 0.9rem 1.2rem; margin-top: 0.9rem; font-weight: 800; font-size: 1.35rem; line-height: 1.25;
+           display: flex; align-items: center; gap: 0.7rem; transition: background .25s ease, color .25s ease; }}
+.kdurum::before {{ content: ""; width: 14px; height: 14px; border-radius: 50%; background: currentColor; flex: none; }}
+.kdurum.bekle {{ background: var(--zemin); color: var(--soluk); font-size: 1.15rem; font-weight: 700; }}
+.kdurum.iyi {{ background: rgba(46, 158, 62, .16); color: #2E9E3E; }}
+.kdurum.uyari {{ background: rgba(245, 158, 11, .2); color: #D97706; font-size: 1.9rem; }}
+.kdurum.uyari::before {{ animation: nabiz 1s ease-in-out infinite; }}
+.panel .sayi {{ font-size: 8rem; transform-origin: left center; }}
+.panel .sayi.zip0 {{ animation: zipA .38s cubic-bezier(.2, 1.4, .4, 1); }}
+.panel .sayi.zip1 {{ animation: zipB .38s cubic-bezier(.2, 1.4, .4, 1); }}
+@keyframes zipA {{ 0% {{ transform: scale(1.4); }} 100% {{ transform: scale(1); }} }}
+@keyframes zipB {{ 0% {{ transform: scale(1.4); }} 100% {{ transform: scale(1); }} }}
+@media (prefers-reduced-motion: reduce) {{ .panel .sayi.zip0, .panel .sayi.zip1, .kdurum.uyari::before {{ animation: none; }} }}
+.panel .sayi {{ font-size: 6.2rem; white-space: nowrap; min-width: 0; }}
+.panel .sayi .hedef {{ font-size: 1.3rem; }}
+.panel .satir {{ font-size: 0.92rem; gap: 0.5rem; white-space: nowrap; }}
+.panel .ilerleme {{ height: 14px; border-radius: 7px; margin: 0.5rem 0 1rem; }}
+.panel .ilerleme div {{ border-radius: 7px; transition: width .4s ease, background .3s ease; }}
+.panel .ilerleme.tamam div {{ background: #2E9E3E; }}
+.kurulum-basi {{ height: 0; scroll-margin-top: 1.2rem; }}
+/* Kurulum: hoca talimatı belirgin, ayar kutuları sıkı */
+.talimat {{ border-left: 5px solid #F59E0B; background: rgba(245, 158, 11, .13); color: var(--murekkep); font-size: 1.12rem; font-weight: 600;
+            line-height: 1.45; padding: 0.85rem 1.1rem; border-radius: 12px; margin: 0 0 0.8rem; }}
+.talimat span {{ color: #B45309; font-size: 0.72rem; margin-bottom: 0.25rem; }}
+.ayar-hucre {{ padding: 0.45rem 0.75rem; }}
+.ayar-hucre b {{ font-size: 1.05rem; }}
+/* ---- Haftalık şerit: okunur yazı, lejant, tek yeşil ---- */
+.plan-tarih span {{ font-size: 0.78rem; }}
+.plan-tarih b {{ font-size: 1rem; }}
+.plan-gun {{ min-height: 108px; padding: 0.6rem; }}
+.plan-egz:not(.genis) b {{ font-size: 0.84rem; }}
+.plan-egz:not(.genis) small {{ font-size: 0.78rem; }}
+.plan-egz:not(.genis) em {{ font-size: 0.82rem; }}
+.plan-cubuk i {{ background: #2E9E3E; }}
+.plan-egz.tamam {{ border-color: rgba(46, 158, 62, .6); background: rgba(46, 158, 62, .13); }}
+.plan-egz.tamam em {{ color: #2E9E3E; }}
+.plan-egz.kacti {{ border-color: rgba(229, 72, 77, .6); }}
+.plan-egz.kacti em {{ color: #E5484D; }}
+.plan-lejant {{ display: flex; gap: 1.1rem; margin-top: 0.8rem; font-size: 0.8rem; color: var(--soluk); flex-wrap: wrap; }}
+.plan-lejant span {{ display: inline-flex; align-items: center; gap: 0.4rem; }}
+.plan-lejant i {{ width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--cizgi); box-sizing: border-box; }}
+.plan-lejant i.tamam {{ background: rgba(46, 158, 62, .25); border-color: #2E9E3E; }}
+.plan-lejant i.eksik {{ border-color: var(--vurgu); }}
+.plan-lejant i.kacti {{ border: 1.5px dashed #E5484D; }}
+.plan-lejant i.bekliyor {{ border-color: var(--soluk); opacity: .7; }}
+/* Özet kartları: ana işin (program) önüne geçmesin diye daha alçak */
+.ozet-kart {{ padding: 0.6rem 0.95rem; gap: 0.75rem; }}
+.ozet-kart .ikon {{ width: 38px; height: 38px; }}
+.ozet-kart .ikon svg {{ width: 23px; height: 23px; }}
+.ozet-kart b {{ font-size: 1.3rem; }}
+/* Ekstra (plan dışı) antrenman: belirgin bant */
+.ekstra-bant {{ display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem 1rem; border-radius: 14px; margin-bottom: 0.6rem;
+               background: rgba(245, 158, 11, .14); border: 1.5px solid rgba(245, 158, 11, .6); }}
+.ekstra-bant i {{ flex: none; width: 34px; height: 34px; border-radius: 50%; background: #F59E0B; color: #fff; font-style: normal;
+                 font-weight: 800; font-size: 1.4rem; display: grid; place-items: center; line-height: 1; }}
+.ekstra-bant b {{ display: block; font-size: 1.05rem; color: var(--murekkep); }}
+.ekstra-bant span {{ display: block; font-size: 0.88rem; color: var(--soluk); margin-top: 0.1rem; }}
+.set-rozeti.tamam {{ background: rgba(46, 158, 62, .15); color: #2E9E3E; }}
+.panel .ust .set-etiket {{ color: var(--vurgu); font-size: 1.05rem; font-weight: 800; }}
+.duraklatildi {{ min-height: 340px; display: grid; place-content: center; text-align: center; gap: 0.4rem; border-radius: 18px;
+                border: 5px dashed var(--cizgi); background: var(--zemin); color: var(--soluk); padding: 1.5rem; }}
+.duraklatildi b {{ font-size: 2rem; color: var(--murekkep); }}
+.duraklatildi span {{ font-size: 1rem; }}
+/* Canlı ekran: video ekran yüksekliğine sığar, daha büyük görünür */
+[class*="st-key-kamera_cerceve"] img {{ width: 100%; max-height: calc(100vh - 250px); object-fit: contain; }}
+/* Durdur: Duraklat'tan ayrı ve sönük kırmızı; onay ekranındaki "Evet" dolu kırmızı */
+.st-key-bitir_dugme {{ margin-top: 1.1rem; }}
+.st-key-bitir_dugme button {{ border-color: #E5484D !important; background: transparent !important; }}
+.st-key-bitir_evet button {{ background: #E5484D !important; border-color: #E5484D !important; color: #fff !important; }}
+/* Canlı ekran: durum kartı (duraklat / bitir) videonun boyutunda; düğmeler her durumda aynı yerde, eşit aralıkla */
+.durum-karti {{ width: 100%; aspect-ratio: 4 / 3; max-height: calc(100vh - 250px); display: flex; flex-direction: column;
+               align-items: center; justify-content: center; gap: 0.5rem; text-align: center; padding: 1.5rem;
+               border-radius: 18px; background: var(--yuzey); border: 1px solid var(--cizgi); }}
+.durum-karti .ikon {{ width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.7rem;
+                     background: var(--vurgu-zemin); color: var(--vurgu); }}
+.durum-karti.bitir .ikon {{ background: rgba(229, 72, 77, .15); color: #E5484D; }}
+.durum-karti .ikon svg {{ width: 42px; height: 42px; }}
+.durum-karti b {{ font-size: 2.1rem; color: var(--murekkep); line-height: 1.15; }}
+.durum-karti span {{ color: var(--soluk); font-size: 1.05rem; max-width: 30rem; line-height: 1.45; }}
+.panel-sonuk {{ opacity: .55; filter: grayscale(.4); }}
+.st-key-duraklat_dugme, .st-key-bitir_dugme, .st-key-bitir_evet, .st-key-bitir_vazgec {{ margin-top: 0.7rem !important; }}
+.st-key-duraklat_dugme button, .st-key-bitir_dugme button, .st-key-bitir_evet button, .st-key-bitir_vazgec button {{
+    min-height: 3rem; font-weight: 700; }}
+.st-key-bitir_dugme, .st-key-bitir_vazgec {{ margin-top: -0.3rem !important; }}
+/* Canlı ekran düğmeleri: yan yana, tonlu (dolu değil), yumuşak köşeli */
+.st-key-duraklat_dugme, .st-key-devam_dugme, .st-key-bitir_dugme, .st-key-bitir_evet, .st-key-bitir_vazgec {{ margin-top: 0 !important; }}
+.st-key-duraklat_dugme button, .st-key-devam_dugme button, .st-key-bitir_dugme button, .st-key-bitir_evet button, .st-key-bitir_vazgec button {{
+    min-height: 3.1rem; border-radius: 14px; font-weight: 800; font-size: 1rem; border: none !important; box-shadow: none !important;
+    transition: filter .15s ease, transform .1s ease; }}
+.st-key-duraklat_dugme button, .st-key-bitir_vazgec button {{ background: var(--vurgu-zemin) !important; color: var(--vurgu) !important; }}
+.st-key-bitir_dugme button {{ background: rgba(229, 72, 77, .14) !important; color: #E5484D !important; }}
+.st-key-devam_dugme button {{ background: var(--vurgu) !important; color: #fff !important; }}
+.st-key-bitir_evet button {{ background: #E5484D !important; color: #fff !important; }}
+.st-key-duraklat_dugme button:hover, .st-key-devam_dugme button:hover, .st-key-bitir_dugme button:hover,
+.st-key-bitir_evet button:hover, .st-key-bitir_vazgec button:hover {{ filter: brightness(1.08); transform: translateY(-1px); }}
+.st-key-canli_dugmeler {{ margin-top: 1.5rem; }}  /* panelin markdown'ı -16px alt boşlukla gelir */
+.durum-karti.hazirlan {{ aspect-ratio: auto; min-height: 300px; }}
+.durum-karti.hazirlan .ikon {{ animation: nabiz 1.4s ease-in-out infinite; }}
+/* Çıkış yap: sağ üstte sabit, profilden bağımsız */
+.st-key-cikis_ust {{ position: fixed; top: 0.6rem; right: 3.6rem; width: auto !important; z-index: 1000000; }}
+.st-key-cikis_ust button {{ min-height: 2.2rem; padding: 0.2rem 0.85rem; border: none !important; background: transparent !important;
+    color: var(--soluk) !important; font-weight: 600; font-size: 0.9rem; border-radius: 10px; }}
+.st-key-cikis_ust button:hover {{ background: rgba(229, 72, 77, .12) !important; color: #E5484D !important; }}
+/* Profil fotoğrafı: avatarın köşesinde kamera rozeti, pencere için yer tutucu */
+.st-key-avatar_buyuk button::after {{ content: ""; position: absolute; right: 2px; bottom: 2px; width: 36px; height: 36px; border-radius: 50%;
+    border: 3px solid var(--yuzey); background: var(--vurgu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'/%3E%3C/svg%3E") center/18px no-repeat; }}
+.foto-yer {{ width: 190px; height: 190px; border-radius: 50%; margin: 0.4rem auto 1rem; display: grid; place-items: center;
+            background: linear-gradient(135deg, var(--vurgu), #8B5CF6); }}
+.foto-yer i {{ font-style: normal; color: #fff; font-size: 4rem; font-weight: 800; letter-spacing: .02em; }}
+/* Lig: görünürlük ayar satırı */
+.st-key-lig_ayar {{ border: 1px solid var(--cizgi); border-radius: 14px; background: var(--yuzey); padding: 0.75rem 1.1rem; margin: 0.2rem 0 0.9rem; }}
+.lig-ayar b {{ display: block; font-size: 0.98rem; color: var(--murekkep); }}
+.lig-ayar span {{ display: block; font-size: 0.85rem; color: var(--soluk); margin-top: 0.1rem; }}
+.st-key-lig_ayar [data-testid="stToggle"] {{ display: flex; justify-content: flex-end; }}
+.st-key-lig_ayar [data-testid="stColumn"]:last-child {{ display: flex; justify-content: flex-end; align-items: center; }}
+.st-key-lig_ayar [data-testid="stColumn"]:last-child > div {{ width: auto; }}
+.st-key-lig_ayar [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] {{ align-items: flex-end; justify-content: center; }}
+/* Lig ayar satırı (son hâl): markdown'ın -16px alt boşluğu telafi edilir, içerik dikey ortalı */
+.st-key-lig_ayar {{ padding: 1.05rem 1.3rem calc(1.05rem + 16px) !important; border-radius: 16px; }}
+.lig-ayar b {{ font-size: 1.02rem; }}
+.lig-ayar span {{ font-size: 0.88rem; margin-top: 0.2rem; line-height: 1.4; }}
+.st-key-lig_ayar label, .st-key-lig_ayar [data-testid="stCheckbox"], .st-key-lig_ayar [data-testid="stToggle"] {{ background: transparent !important; outline: none !important; box-shadow: none !important; }}
+.st-key-lig_ayar [data-baseweb="checkbox"] > div:first-child {{ transform: scale(1.12); transform-origin: right center; }}
+.st-key-lig_ayar [data-testid="stColumn"]:last-child {{ transform: translateY(8px); }}
+/* Lig: görünürlük hap düğmesi, sade başlık */
+.st-key-lig_gor_acik button, .st-key-lig_gor_kapali button {{ border-radius: 999px; border: none !important; font-weight: 700; min-height: 2.6rem;
+    padding: 0.3rem 1.1rem; box-shadow: none !important; }}
+.st-key-lig_gor_acik button {{ background: var(--vurgu-zemin) !important; color: var(--vurgu) !important; }}
+.st-key-lig_gor_kapali button {{ background: transparent !important; color: var(--soluk) !important; border: 1.5px dashed var(--soluk) !important; }}
+.st-key-lig_gor_acik button:hover, .st-key-lig_gor_kapali button:hover {{ filter: brightness(1.08); transform: translateY(-1px); }}
+.lig-ust {{ justify-content: flex-start; }}
+/* ---- Lig: renkli, canlı ---- */
+.st-key-lig_kart {{ position: relative; overflow: hidden; border-radius: 24px !important; border: 1px solid rgba(139, 92, 246, .38) !important;
+    background: radial-gradient(circle at 50% -8%, rgba(255, 196, 0, .26), transparent 52%), radial-gradient(circle at 100% 100%, rgba(236, 72, 153, .12), transparent 45%),
+                linear-gradient(180deg, rgba(139, 92, 246, .13), transparent 70%), var(--yuzey) !important; }}
+.st-key-lig_kart::before {{ content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+    background-image: radial-gradient(circle, #FFC400 2.4px, transparent 3px), radial-gradient(circle, #8B5CF6 2.8px, transparent 3.4px),
+                      radial-gradient(circle, #EC4899 2.2px, transparent 2.8px), radial-gradient(circle, #2E9E3E 2.2px, transparent 2.8px);
+    background-size: 150px 130px, 210px 170px, 240px 150px, 190px 190px;
+    background-position: 12px 18px, 90px 70px, 40px 96px, 150px 30px; }}
+.st-key-lig_kart > * {{ position: relative; z-index: 1; }}
+.lig-sayac {{ background: linear-gradient(135deg, #F59E0B, #EF6C2E) !important; color: #fff !important; box-shadow: 0 8px 18px -8px rgba(239, 108, 46, .8); font-weight: 800; }}
+.st-key-lig_gor_acik button {{ background: linear-gradient(135deg, #2E9E3E, #5BD16F) !important; color: #fff !important; box-shadow: 0 10px 22px -10px rgba(46, 158, 62, .8) !important; }}
+.st-key-lig_gor_kapali button {{ background: linear-gradient(135deg, #8B5CF6, #EC4899 60%, #F59E0B) !important; color: #fff !important; border: none !important;
+    box-shadow: 0 12px 26px -10px rgba(139, 92, 246, .85) !important; }}
+.st-key-lig_gor_acik button span, .st-key-lig_gor_kapali button span {{ color: #fff !important; }}
+.lig-gizli {{ text-align: center; padding: 1.6rem 1rem 1.2rem; }}
+.lig-gizli svg {{ max-width: 100%; height: auto; }}
+.lig-gizli b {{ display: block; font-size: 1.35rem; color: var(--murekkep); margin-top: 0.5rem; }}
+.lig-gizli span {{ display: block; color: var(--soluk); margin-top: 0.25rem; }}
+/* ---- Lig: rozet diline uyum (düz kart, kalın alt kenarlı düğme, konfeti yok) ---- */
+.st-key-lig_kart {{ background: var(--yuzey) !important; border: 2px solid var(--cizgi) !important; border-radius: 18px !important; }}
+.st-key-lig_kart::before {{ display: none !important; }}
+.lig-sayac {{ background: #FF9600 !important; color: #fff !important; border-bottom: 3px solid #E07E00; box-shadow: none !important; border-radius: 10px !important; }}
+.st-key-lig_gor_acik button, .st-key-lig_gor_kapali button {{ border-radius: 14px !important; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    color: #fff !important; border: none !important; min-height: 2.8rem; transition: transform .08s ease, border-bottom-width .08s ease; }}
+.st-key-lig_gor_acik button {{ background: #58CC02 !important; border-bottom: 5px solid #46A302 !important; box-shadow: none !important; }}
+.st-key-lig_gor_kapali button {{ background: #1CB0F6 !important; border-bottom: 5px solid #1899D6 !important; box-shadow: none !important; }}
+.st-key-lig_gor_acik button:hover, .st-key-lig_gor_kapali button:hover {{ filter: brightness(1.06); transform: none; }}
+.st-key-lig_gor_acik button:active, .st-key-lig_gor_kapali button:active {{ border-bottom-width: 2px !important; transform: translateY(3px); }}
+.puan-baslik {{ font-size: 0.78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--soluk); margin: 1.1rem 0 0.6rem; }}
+.puan-liste {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.7rem; }}
+.puan-kart {{ display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1rem; border: 2px solid var(--cizgi); border-radius: 16px; background: var(--yuzey); }}
+.puan-altigen {{ width: 52px; flex: none; }}
+.puan-altigen svg {{ width: 52px; height: 57px; display: block; }}
+.puan-kart b {{ display: block; font-size: 1.7rem; line-height: 1; font-weight: 800; color: var(--murekkep); }}
+.puan-kart span {{ display: block; margin-top: 0.25rem; font-size: 0.85rem; color: var(--soluk); font-weight: 600; }}
+/* ---- Lig: sitenin geri kalanıyla uyumlu, sade ---- */
+.lig-sayac {{ background: var(--vurgu-zemin) !important; color: var(--vurgu) !important; border: none !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 700; }}
+.st-key-lig_gor_acik button, .st-key-lig_gor_kapali button {{ border-radius: 999px !important; border: none !important; text-transform: none !important; letter-spacing: 0 !important;
+    font-weight: 700; min-height: 2.6rem; box-shadow: none !important; }}
+.st-key-lig_gor_acik button {{ background: var(--vurgu-zemin) !important; color: var(--vurgu) !important; }}
+.st-key-lig_gor_kapali button {{ background: var(--vurgu) !important; color: #fff !important; }}
+.st-key-lig_gor_acik button span, .st-key-lig_gor_kapali button span {{ color: inherit !important; }}
+.st-key-lig_gor_acik button:active, .st-key-lig_gor_kapali button:active {{ transform: none; }}
 </style>"""
 
 
@@ -653,17 +1041,45 @@ def kurulum_adimlari(egzersiz):
     return KURULUM_ADIMLARI["yerde" if egzersiz in YERDE else "ayakta"]
 
 
+def canli_uyari(hazirlik, aci, uyarilar):
+    """Kamera karesinin altındaki büyük durum bandı (HTML); sınıfı kare çerçevesinin rengini de belirler."""
+    if hazirlik is not None:
+        sinif, metin = "bekle", f"Yerinize geçin · {hazirlik} sn sonra sayım başlıyor"
+    elif aci is None:
+        sinif, metin = "bekle", "Sizi göremiyorum · tüm vücudunuz kadraja girsin"
+    elif uyarilar:
+        sinif, metin = "uyari", " · ".join(uyarilar)
+    else:
+        sinif, metin = "iyi", "Form iyi görünüyor"
+    return f'<div class="kdurum {sinif}">{escape(metin)}</div>'
+
+
+_IKON_DURAKLAT = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg>'
+_IKON_KAMERA = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M17.5 10.5l3.7-2.3a.6.6 0 0 1 .9.5v6.6a.6.6 0 0 1-.9.5l-3.7-2.3z"/></svg>'
+_IKON_BITIR = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>'
+
+
+def durum_karti(tur, baslik, aciklama):
+    """Duraklatma ve bitirme onayı için videonun yerine geçen kart (HTML). tur: "duraklat" | "bitir"."""
+    ikon = {"bitir": _IKON_BITIR, "hazirlan": _IKON_KAMERA}.get(tur, _IKON_DURAKLAT)
+    return (f'<div class="durum-karti {tur}"><div class="ikon">{ikon}</div><b>{escape(baslik)}</b>'
+            f'<span>{escape(aciklama)}</span></div>')
+
+
 def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hedef=0, hazirlik=None,
-                taraf=None, egzersiz=None):
+                taraf=None, egzersiz=None, form_goster=True, set_yazisi=None):
     """Kameranın yanındaki büyük sayaç paneli (HTML).
     Form uyarısı varsa panelin çerçevesi amber olur (uzaktan da fark edilsin).
     taraf: ölçülen yan ("sol" / "sag"), panelde gösterilir.
     egzersiz: evre cümlesini egzersize göre seçmek için."""
-    hedef_html = f'<span class="hedef"> / {hedef}</span>' if hedef else ""
+    hedef_html = f'<span class="hedef"> / {hedef} tekrar</span>' if hedef else '<span class="hedef"> tekrar</span>'
     ilerleme = ""
-    if hedef:
+    if hedef:  # hedefe doğru dolan çubuk; hedefe ulaşınca yeşil
         oran = min(tekrar / hedef, 1) * 100
-        ilerleme = f'<div class="ilerleme"><div style="width:{oran:.0f}%"></div></div>'
+        ilerleme = (f'<div class="ilerleme{" tamam" if tekrar >= hedef else ""}" role="progressbar" aria-valuenow="{oran:.0f}">'
+                    f'<div style="width:{oran:.0f}%"></div></div>')
+    # Sayı her artışta küçük bir "zıplama" yapar: sınıf adı değişince animasyon yeniden başlar
+    sayi_satiri = f'<div class="sayi zip{tekrar % 2}">{tekrar}{hedef_html}</div>'
 
     evre = ""
     if hazirlik is not None:
@@ -680,8 +1096,8 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
     uyari_var = hazirlik is None and aci is not None and bool(uyarilar)
     return "".join([
         f'<div class="panel{" uyari-var" if uyari_var else ""}">',
-        f'<div class="ust"><span>Tekrar</span><span>{dk}:{sn:02d}</span></div>',
-        f'<div class="sayi">{tekrar}{hedef_html}</div>',
+        f'<div class="ust"><span class="set-etiket">{escape(set_yazisi or "Antrenman")}</span><span>{dk}:{sn:02d}</span></div>',
+        sayi_satiri,
         ilerleme,
         '<div class="govde"><div class="bilgi">',
         f'<div class="satir"><span>Hatalı tekrar</span><b>{hatali}</b></div>',
@@ -692,7 +1108,7 @@ def canli_panel(tekrar, hatali, aci, asagi, yukari, durum, uyarilar, sure_s, hed
         '</div>',
         _gonyometre(aci, asagi, yukari),
         '</div>',
-        form,
+        form if form_goster else "",
         '</div>',
     ])
 
@@ -789,6 +1205,28 @@ def kart_simgesi(egzersiz, boyut=76):
             f'<g class="hareketli">{_figur(bas, izlenen, hedef=dip)}</g></svg>')
 
 
+KISA_AD = {"squat": "Squat", "curl": "Curl", "omuz": "Omuz", "sinav": "Şınav", "kopru": "Köprü"}  # haftalık şerit için
+KART_RENK = {"squat": "#6F96F5", "curl": "#6F96F5", "omuz": "#6F96F5", "sinav": "#6F96F5", "kopru": "#6F96F5"}  # tek vurgu rengi
+_GUN_HARF = ("P", "S", "Ç", "P", "C", "C", "P")
+
+
+def kart_html(ad, baslik, aciklama, p=None, plan_bugun=None, bugun_gunu=0, rozet=""):
+    """Egzersiz kartı (HTML): figür, başlık ve tek satır özet (programdaysa "3 × 10 tekrar"). Bugün sırası gelen
+    egzersizin figürü sürekli hareket eder. Günler ve set durumu üstteki haftalık plan kartında zaten var."""
+    renk = KART_RENK.get(ad, "#6F96F5")
+    oynat = bool(plan_bugun and plan_bugun["yapilan"] < plan_bugun["set"])
+    sinif = "kart kart-canli" + (" kart-oynat" if oynat else "")
+    simge = kart_simgesi(ad, 132) if ad in KART_BILGI else ""
+    if p:
+        bilgi = (f'<em class="kart-chip">{p["set"]} × {p["hedef"]} tekrar</em>' if p["hedef"] else
+                 f'<em class="kart-chip">{p["set"]} set</em>')
+    else:
+        bilgi = f'<span>{escape(aciklama)}</span>'
+    return (f'<div class="{sinif}" style="--vurgu:{renk};--vurgu-zemin:{renk}22">'
+            f'<div class="kart-sahne">{rozet}{simge}</div>'
+            f'<div class="kart-metin"><b>{escape(baslik)}</b>{bilgi}</div></div>')
+
+
 def nasil_durmali(egzersiz):
     """Başlangıç ve hareketin dibi yan yana; kameranın göreceği yandan görüntü."""
     bas, dip, izlenen, (ad1, ad2) = POZLAR[egzersiz]
@@ -883,34 +1321,36 @@ def _mini_altigen(renk):
 
 
 def ozet_kartlari(seri, en_uzun, rozetler, lig_satiri):
-    """Ana sayfadaki üç özet kartı (HTML): seri, rozet seviyeleri, haftalık lig.
-    lig_satiri: (büyük yazı, alt yazı) ör. ("#2", "120 puan · 3 gün kaldı")."""
+    """Ana sayfadaki üç özet kartı (HTML): seri, rozetler, haftalık lig.
+    lig_satiri: (büyük yazı, alt yazı) ör. ("2. sıra", "3 kişi · 120 puan · 3 gün kaldı")."""
     alev_renk = "#FF9600" if seri else _KILITLI[0]
     alev = f'<svg viewBox="0 0 24 24"><path d="{_ALEV}" fill="{alev_renk}"/></svg>'
     kazanilan = sum(1 for r in rozetler if r["seviye"])
+    # 6 rozetin her biri küçük altıgen: renkli = en az 1. seviye açık, gri = henüz kilitli
+    mini = "".join(
+        f'<span title="{escape(r["ad"])}{" · seviye " + str(r["seviye"]) if r["seviye"] else " · kilitli"}">'
+        + _mini_altigen("#6F96F5" if r["seviye"] else _KILITLI[0]).replace("<svg ", '<svg style="width:26px;height:29px" ')
+        + "</span>" for r in rozetler)
     siradaki = max((r for r in rozetler if not r["tamam"]), key=lambda r: r["deger"] / r["hedef"], default=None)
-    if siradaki:  # en çok ilerlemiş, henüz bitmemiş rozet: sporcunun bir sonraki hedefi
+    if siradaki:  # en çok ilerlemiş rozet: sporcunun bir sonraki hedefi
+        kalan = max(siradaki["hedef"] - siradaki["deger"], 0)
         yuzde = 100 * min(siradaki["deger"], siradaki["hedef"]) / siradaki["hedef"]
-        siradaki_html = (f'<small>Sıradaki: {escape(siradaki["ad"])} · {siradaki["deger"]} / {siradaki["hedef"]}</small>'
-                         f'<div class="pano-cubuk"><i style="width:{yuzde:.0f}%;background:{ROZET_STIL[siradaki["kod"]][0]}"></i></div>')
+        siradaki_html = (f'<small class="siradaki" style="display:block;margin-top:.7rem"><b>{escape(siradaki["ad"])}</b> için: {escape(siradaki["aciklama"])} · {siradaki["deger"]}/{siradaki["hedef"]}</small>'
+                         f'<div class="pano-cubuk"><i style="width:{yuzde:.0f}%;background:#6F96F5"></i></div>')
     else:
         siradaki_html = "<small>Bütün rozetler tamamlandı</small>"
     lig_buyuk, lig_alt = lig_satiri
-    buyuk_altigen = _mini_altigen(ROZET_STIL["tekrar"][0]).replace("<svg ", '<svg style="width:30px;height:32px" ')
     return (
         '<div class="ozet-satir">'
         f'<div class="ozet-kart"><div class="ikon" style="background:rgba(255,150,0,.14)">{alev}</div>'
         f'<div><span>Antrenman serisi</span><b>{seri} gün</b><small>En uzun {en_uzun} gün · dinlenme bozmaz</small></div></div>'
-        f'<div class="ozet-kart"><div class="ikon" style="background:rgba(206,130,255,.14)">'
-        f'{buyuk_altigen}</div>'
-        f'<div style="min-width:0;flex:1"><span>Rozetler</span><b>{kazanilan} / {len(rozetler)}</b>{siradaki_html}</div></div>'
         f'<div class="ozet-kart"><div class="ikon" style="background:rgba(255,200,0,.14)">'
         f'<svg viewBox="0 0 24 24">{_KUPA}</svg></div>'
         f'<div><span>Haftalık lig</span><b>{escape(lig_buyuk)}</b><small>{escape(lig_alt)}</small></div></div>'
         '</div>')
 
 
-def ayar_kutucuklari(kimden, izlenen, program, asagi, yukari):
+def ayar_kutucuklari(kimden, izlenen, program, asagi, yukari, bolum="hepsi"):
     """Sporcunun görüp değiştiremediği ayarlar (HTML): günler, set × tekrar, süre, eşikler.
     program: bu egzersizin program kaydı ya da None (varsayılan ayarlar)."""
     from plan import gun_metni
@@ -924,14 +1364,16 @@ def ayar_kutucuklari(kimden, izlenen, program, asagi, yukari):
         hedef = f"{p['set']} × {p['hedef']}" if p["set"] > 1 else p["hedef"]
     else:
         hedef = f"{p['set']} set" if p["set"] > 1 else "Sınırsız"
-    return (f'<div class="ayar-kutu"><div class="ayar-ust"><b>{_KILIT}{escape(kimden)}</b>'
+    if bolum == "talimat":  # hocanın notu her zaman görünür; ayar kutuları isteğe bağlı açılır bölümde
+        return talimat
+    return ((talimat if bolum == "hepsi" else "") + f'<div class="ayar-kutu"><div class="ayar-ust"><b>{_KILIT}{escape(kimden)}</b>'
             f'<small>Yalnızca spor hocanız değiştirebilir</small></div><div class="ayar-izgara">'
             + hucre("Günler", gun_metni(p["gunler"]))
             + hucre("Set × tekrar" if p["set"] > 1 else "Hedef", hedef, "tekrar" if p["hedef"] else "")
             + hucre("Süre", p["sure"] or "Sınırsız", "sn" if p["sure"] else "")
             + hucre("Aşağı eşiği", f"{int(asagi)}°") + hucre("Yukarı eşiği", f"{int(yukari)}°")
             + f'</div><div class="ayar-alt">İzlenen: {escape(izlenen)}. Açı aşağı eşiğinin altına inip yukarı '
-              f'eşiğinin üstüne çıkınca 1 tekrar sayılır.</div></div>' + talimat)
+              f'eşiğinin üstüne çıkınca 1 tekrar sayılır.</div></div>')
 
 
 def hafta_plani_html(hafta, adlar, gun_kisa, gun_uzun, sonraki, sahip="Bugünkü program"):
@@ -955,7 +1397,9 @@ def hafta_plani_html(hafta, adlar, gun_kisa, gun_uzun, sonraki, sahip="Bugünkü
         icerik = "".join(satirlar) or '<div class="plan-dinlenme">Dinlenme</div>'
         sutunlar.append(f'<div class="{sinif}"><div class="plan-tarih"><span>{gun_kisa[g["tarih"].weekday()]}</span>'
                         f'<b>{g["tarih"].day}</b></div>{icerik}</div>')
-    return f'<div class="plan-kart">{ust}<div class="plan-hafta">{"".join(sutunlar)}</div></div>'
+    lejant = ('<div class="plan-lejant"><span><i class="tamam"></i>Tamam</span><span><i class="eksik"></i>Yarım</span>'
+              '<span><i class="kacti"></i>Kaçırıldı</span><span><i class="bekliyor"></i>Planlı</span></div>')
+    return f'<div class="plan-kart">{ust}<div class="plan-hafta">{"".join(sutunlar)}</div>{lejant}</div>'
 
 
 def plan_satiri(p, ad, gecmis, genis=False):
@@ -982,10 +1426,9 @@ def takvim_hucresi(gun, seanslar, plan_durumu):
         oran = (sum(k["toplam_tekrar"] * k["dogru_orani"] for k in seanslar) / tekrar) if tekrar else 0
         sinif = "iyi" if oran >= 80 else "orta" if oran >= 50 else "zayif"
         renk = {"iyi": "green", "orta": "orange", "zayif": "red"}[sinif]
-        tamam = " ✓" if plan_durumu == "tamam" else ""
-        etiket = f"**{gun}**{tamam}  \n{len(seanslar)} seans  \n:{renk}[**%{oran:.0f}**]" if tekrar else \
-            f"**{gun}**{tamam}  \n{len(seanslar)} seans"
-        return etiket, sinif
+        etiket = f"**{gun}**  \n:gray[{len(seanslar)} seans]  \n:{renk}[**%{oran:.0f}**]" if tekrar else \
+            f"**{gun}**  \n:gray[{len(seanslar)} seans]"
+        return etiket, sinif + ("-tamam" if plan_durumu == "tamam" else "")  # tamam: köşede yeşil onay işareti
     if plan_durumu == "kacti":
         return f"**{gun}**  \n:red[Kaçırıldı]", "kacti"
     if plan_durumu == "plan":
@@ -998,7 +1441,7 @@ def takvim_lejant(plan_var):
             '<span><i class="iyi"></i>%80 ve üstü</span>'
             '<span><i class="orta"></i>%50–79</span><span><i class="zayif"></i>%50 altı</span>'
             + ('<span><i class="planli"></i>Planlı</span><span><i class="kacti"></i>Kaçırıldı</span>'
-               '<span>✓ Günün programı tamam</span>' if plan_var else "") + '</div>')
+               '<span><i class="tamam-isaret"></i>Günün programı tamam</span>' if plan_var else "") + '</div>')
 
 
 def kutlama_karti(baslik, alt, puan, iyi=True):
@@ -1100,7 +1543,7 @@ def avatar_css(anahtar, foto_b64, harfler, boyut, tiklanir=False):
     else:  # büyük avatar: düğmenin kendisi daire
         yerlesim = (f"{secici} {{ width: {boyut}px; height: {boyut}px; min-height: 0; border-radius: 50%;"
                     f" padding: 0 !important; border: 3px solid var(--yuzey) !important; position: relative;"
-                    f" box-shadow: 0 0 0 2px var(--vurgu); cursor: {'zoom-in' if tiklanir else 'default'}; }}"
+                    f" box-shadow: 0 0 0 2px var(--vurgu); cursor: {'pointer' if tiklanir else 'default'}; }}"
                     f"{secici}::before {{ inset: 0; }}"
                     + (f"{secici}:hover {{ filter: brightness(0.92); }}" if tiklanir else
                        f"{secici}:active, {secici}:focus {{ transform: none; }}"))
@@ -1109,25 +1552,87 @@ def avatar_css(anahtar, foto_b64, harfler, boyut, tiklanir=False):
             f" display: grid; place-items: center; letter-spacing: .02em; }}{yerlesim}</style>")
 
 
+def puan_rehberi(set_puani, form_bonusu):
+    """Lig sayfasının altında "puan nasıl kazanılır" kartları (HTML): sitenin özet kartlarıyla aynı ikon kutulu dil."""
+    bayrak = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h1.8v18H6z"/><path d="M8.5 4.5c3-1.6 5.2 1.6 8 0 .9-.5 1.6-.3 2-.1v8.2c-.5-.3-1.2-.5-2 0-2.800 1.600-5-1.600-8 0z"/></svg>'
+    yildiz = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.500l1.200-6L3.300 9.300l6.100-.700z"/></svg>'
+    yasak = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/></svg>'
+
+    def kart(simge, renk, sayi, alt):
+        return (f'<div class="ozet-kart"><div class="ikon" style="background:{renk}22;color:{renk}">{simge}</div>'
+                f'<div><span>{alt}</span><b>{sayi}</b></div></div>')
+    return ('<p class="bolum-baslik" style="margin-top:1.4rem">Puan nasıl kazanılır</p><div class="ozet-satir">'
+            + kart(bayrak, "#2E9E3E", f"+{set_puani} puan", "Tamamlanan her set")
+            + kart(yildiz, "#6F96F5", f"+{form_bonusu} puan", "%90 üstü doğru form")
+            + kart(yasak, "#8E9AAF", "0 puan", "Plan dışı seans")
+            + "</div>")
+
+
+def lig_gizli_gorsel():
+    """Ligde gizliyken: solgun, kesik çizgili podyum ve soru işaretli avatarlar (HTML)."""
+    def blok(x, y, h, renk, no):
+        return (f'<rect x="{x}" y="{y}" width="84" height="{h}" rx="10" fill="{renk}" fill-opacity=".18" stroke="{renk}" '
+                f'stroke-width="2.5" stroke-dasharray="7 6"/><text x="{x + 42}" y="{y + 38}" text-anchor="middle" font-size="30" '
+                f'font-weight="800" fill="{renk}" fill-opacity=".8">{no}</text>')
+
+    def avatar(cx, cy, renk):
+        return (f'<circle cx="{cx}" cy="{cy}" r="19" fill="{renk}" fill-opacity=".15" stroke="{renk}" stroke-width="2.5" '
+                f'stroke-dasharray="5 5"/><text x="{cx}" y="{cy + 7}" text-anchor="middle" font-size="20" font-weight="800" '
+                f'fill="{renk}">?</text>')
+    svg = ('<svg viewBox="0 0 360 200" width="360" role="img" aria-label="Boş podyum">'
+           + blok(40, 118, 72, "#8E9AAF", 2) + blok(138, 92, 98, "#F5B301", 1) + blok(236, 138, 52, "#D98B4A", 3)
+           + avatar(82, 92, "#8E9AAF") + avatar(180, 66, "#F5B301") + avatar(278, 112, "#D98B4A")
+           + '<path d="M162 34l9 12 9-16 9 16 9-12-4 20h-28z" fill="#F5B301" fill-opacity=".55"/></svg>')
+    return f'<div class="lig-gizli">{svg}<b>Ligde gizlisiniz</b><span>Yukarıdaki düğmeyle katılabilirsiniz.</span></div>'
+
+
 def lig_tablosu(lig, ben_id, kalan_gun, tam_ad=False, kural=""):
-    """Haftalık lig sıralaması (HTML). tam_ad False ise başkalarının soyadı baş harfle kısaltılır
-    (sporcular birbirinin tam adını görmesin); kişinin kendisi "Sen" olarak işaretlenir."""
-    madalya = {1: "🥇", 2: "🥈", 3: "🥉"}
-    satirlar, onceki_puan, sira = [], None, 0
+    """Haftalık lig (HTML): ilk üç için podyum, gerisi ilerleme çubuklu liste. tam_ad False ise başkalarının
+    soyadı baş harfle kısaltılır; kişinin kendisi "(siz)" olarak işaretlenir. Puanı olmayanlar podyuma çıkmaz."""
+    renkler = {1: ("#FFC800", "#E0A800", "👑"), 2: ("#A9B3C1", "#7F8A9B", ""), 3: ("#E39A5B", "#C0793D", "")}
+    zirve = max((u["puan"] for u in lig), default=0) or 1
+    sirali, onceki_puan, sira = [], None, 0
     for i, u in enumerate(lig, 1):
         if u["puan"] != onceki_puan:  # eşit puanlılar aynı sırayı paylaşır
             sira, onceki_puan = i, u["puan"]
-        ben = u["id"] == ben_id
         parcalar = u["ad_soyad"].title().split()
+        ben = u["id"] == ben_id
         ad = " ".join(parcalar) if tam_ad or ben or len(parcalar) < 2 else f"{' '.join(parcalar[:-1])} {parcalar[-1][0]}."
-        isaret = madalya.get(sira, sira) if u["puan"] else "–"
-        satirlar.append(
-            f'<div class="lig-satir{" ben" if ben else ""}"><span class="sira">{isaret}</span>'
-            f'<span class="ad">{escape(ad)}{" (siz)" if ben else ""}<small>{u["set"]} set tamamlandı</small></span>'
-            f'<span class="puan">{u["puan"]} <small>puan</small></span></div>')
-    ust = (f'<div class="lig-ust"><span>{escape(kural)}</span>'
-           f'<span>Lig {"bugün" if kalan_gun == 0 else f"{kalan_gun} gün sonra"} bitiyor</span></div>')
-    return ust + "".join(satirlar)
+        sirali.append(dict(u, sira=sira, ad=ad, ben=ben))
+    podyum = [u for u in sirali if u["puan"] and u["sira"] <= 3][:3]
+    geri = [u for u in sirali if u not in podyum]
+
+    def avatar(u, boyut):
+        zemin = renkler.get(u["sira"], ("#8B5CF6", "#6D3FD6", ""))
+        return (f'<i class="lig-avatar" style="width:{boyut}px;height:{boyut}px;font-size:{boyut * 0.36:.0f}px;'
+                f'background:linear-gradient(135deg,{zemin[0]},{zemin[1]})">{escape(bas_harfler(u["ad_soyad"]))}</i>')
+
+    def blok(u):
+        ana, koyu, tac = renkler[u["sira"]]
+        yukseklik = {1: 150, 2: 112, 3: 86}[u["sira"]]
+        tac_html = f'<span class="tac">{tac}</span>' if tac else ""
+        return (f'<div class="podyum-kisi{" ben" if u["ben"] else ""}">'
+                f'{tac_html}{avatar(u, 64 if u["sira"] == 1 else 54)}'
+                f'<b>{escape(u["ad"])}{" (siz)" if u["ben"] else ""}</b>'
+                f'<small>{u["set"]} set</small>'
+                f'<div class="podyum-blok" style="height:{yukseklik}px;background:linear-gradient(180deg,{ana},{koyu})">'
+                f'<span>{u["sira"]}</span><em>{u["puan"]} puan</em></div></div>')
+
+    sira_duzeni = [u for k in (2, 1, 3) for u in podyum if u["sira"] == k]  # 2. - 1. - 3. yan yana
+    podyum_html = f'<div class="podyum">{"".join(blok(u) for u in sira_duzeni)}</div>' if podyum else ""
+    satirlar = ""
+    for u in geri:
+        isaret = u["sira"] if u["puan"] else "–"
+        yuzde = 100 * u["puan"] / zirve
+        satirlar += (f'<div class="lig-satir{" ben" if u["ben"] else ""}"><span class="sira">{isaret}</span>'
+                     f'{avatar(u, 38)}<span class="ad">{escape(u["ad"])}{" (siz)" if u["ben"] else ""}'
+                     f'<small>{u["set"]} set tamamlandı</small>'
+                     f'<div class="lig-cubuk"><i style="width:{yuzde:.0f}%"></i></div></span>'
+                     f'<span class="puan">{u["puan"]} <small>puan</small></span></div>')
+    sayac = "bugün bitiyor" if kalan_gun == 0 else f"{kalan_gun} gün kaldı"
+    ust = (f'<div class="lig-ust"><span class="lig-kural">{escape(kural)}</span>'
+           f'<span class="lig-sayac">⏳ {sayac}</span></div>')
+    return ust + podyum_html + (f'<div class="lig-liste">{satirlar}</div>' if satirlar else "")
 
 
 def aci_grafigi(sonuc, tema_tipi=None):
