@@ -1007,6 +1007,10 @@ body:has(.giris-arka) {{ background: var(--zemin); }}
 .durum-yolunda {{ background: rgba(46, 158, 62, .15); color: #2E9E3E; }}
 [class*="st-key-pano_satir_"] .pano-hucre small {{ display: block; margin-top: 0.3rem; }}
 [class*="st-key-pano_satir_"] {{ display: block !important; padding: 0.95rem 3rem 0.95rem 1rem !important; }}
+/* Arama: eşleşmeyen satır gizlenir (üstteki display: block !important kuralını geçmek için daha özgül) */
+[class*="st-key-pano_satir_"].pano-gizli {{ display: none !important; }}
+/* Sporcu kartları sık dizilsin: sayfanın 1rem'lik blok aralığı 0.5rem'e iner */
+[class*="st-key-pano_satir_"] {{ margin-bottom: -0.5rem !important; }}
 /* Sporcularım: sade satır; içerik taşmasın */
 [class*="st-key-pano_satir_"] {{ padding: 1.05rem 3rem 2rem 1.1rem !important; }}
 [class*="st-key-pano_satir_"] .hafta-seridi {{ margin-bottom: 0.4rem; }}
@@ -1483,6 +1487,41 @@ _KOPYA_BETIK = """
     if (e && (o.key === "Enter" || o.key === " ")) { o.preventDefault(); kopyala(e); }
   });
 })();"""
+
+
+def sporcu_arama_betigi():
+    """Sporcularım arama kutusu: yazdıkça (Enter beklemeden) satırları tarayıcıda süzer. Betik ana sayfaya eklenir;
+    components.html çerçevesi yeniden oluşunca ölmesin. Streamlit satırları yeniden çizerse süzme tekrar uygulanır."""
+    betik = """
+(function () {
+  if (window.__sporcuArama) return;
+  const kucuk = s => (s || "").toLocaleLowerCase("tr");
+  const suz = () => {
+    const kutu = document.querySelector('input[aria-label="Sporcu ara"]');
+    if (!kutu) return;
+    const aranan = kucuk(kutu.value.trim());
+    let gorunen = 0;
+    const satirlar = document.querySelectorAll('[class*="st-key-pano_satir_"]');
+    satirlar.forEach(satir => {
+      const ad = satir.querySelector("[data-ara]");
+      const uyar = !aranan || kucuk(ad ? ad.dataset.ara : satir.innerText).includes(aranan);
+      satir.classList.toggle("pano-gizli", !uyar);
+      if (uyar) gorunen++;
+    });
+    const bos = document.querySelector(".pano-bos");
+    if (bos) bos.style.display = gorunen ? "none" : "block";
+  };
+  let bekliyor = false;
+  const planla = () => { if (!bekliyor) { bekliyor = true; setTimeout(() => { bekliyor = false; suz(); }, 40); } };
+  document.addEventListener("input", o => { if (o.target.matches('input[aria-label="Sporcu ara"]')) suz(); }, true);
+  window.__sporcuArama = new MutationObserver(planla);
+  window.__sporcuArama.observe(document.body, {childList: true, subtree: true});
+  suz();
+})();"""
+    return ("<script>const D = window.parent.document;"
+            "if (!D.getElementById('sporcu-arama')) {"
+            "const b = D.createElement('script'); b.id = 'sporcu-arama'; b.textContent = " + json.dumps(betik) + ";"
+            "D.head.appendChild(b); }</script>")
 
 
 def figur_arka_plan(tema_tipi=None):

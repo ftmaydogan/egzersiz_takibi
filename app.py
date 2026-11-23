@@ -11,6 +11,7 @@ import hashlib
 import io
 import os
 import tempfile
+import threading
 import time
 import wave
 from datetime import datetime, timedelta
@@ -20,6 +21,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from streamlit import runtime
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import veritabani as vt
 from egzersiz import EGZERSIZLER, MODEL_DOSYASI, MODEL_URL, MODELLER
@@ -30,7 +33,7 @@ from html import escape
 
 from plan import FORM_BONUSU, ilerleme_verisi, uyum, GUN_KISA, GUN_UZUN, SET_PUANI, gun_durumu, gun_plani, lig_puani, gun_metni, hafta_plani, set_metni, sonraki_antrenman
 from rozetler import TANIMLAR, hafta_seridi, kazanilanlar, rozetler, seri_hesapla
-from stil import (PALET, DISLI_IKON, cam_betigi, kenar_arka_plan, figur_arka_plan, giris_arka_plan, giris_tanitim, hareketli_logo, avatar_css, hoca_karti, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali, KISA_AD, canli_uyari, durum_karti, lig_gizli_gorsel, puan_rehberi, kart_html,
+from stil import (PALET, DISLI_IKON, cam_betigi, sporcu_arama_betigi, kenar_arka_plan, figur_arka_plan, giris_arka_plan, giris_tanitim, hareketli_logo, avatar_css, hoca_karti, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali, KISA_AD, canli_uyari, durum_karti, lig_gizli_gorsel, puan_rehberi, kart_html,
                   ayar_kutucuklari, lig_tablosu, ozet_kartlari, rozet_paneli, ust_bant)
 
 st.set_page_config(page_title="Egzersiz Takibi", page_icon="🦵", layout="wide")
@@ -422,6 +425,40 @@ def kamerayi_kapat():
         kamera.release()
 
 
+@st.cache_resource
+def _acik_kamera():
+    """Sunucuda açık olan kamera ve sahibi olan oturum. Sayfa yenilenince ya da sekme kapanınca Streamlit eski
+    oturumun betiğini durdurur ve kamera açık kalır; bu gözcü sahipsiz kalan kamerayı birkaç saniyede bırakır."""
+    kayit = {}
+
+    def gozcu():
+        while True:
+            time.sleep(2)
+            oturum = kayit.get("oturum")
+            if oturum and runtime.exists() and not runtime.get_instance().is_active_session(oturum):
+                kayit.pop("oturum", None)
+                kamera = kayit.pop("kamera", None)
+                if kamera is not None:
+                    kamera.release()
+    threading.Thread(target=gozcu, daemon=True).start()
+    return kayit
+
+
+def kamera_ac(numara):
+    """Önceden açık kalan kamerayı kapatıp kamerayı açar ve bu oturuma kaydeder."""
+    kayit = _acik_kamera()
+    kayit.pop("oturum", None)
+    eski = kayit.pop("kamera", None)
+    if eski is not None:
+        eski.release()
+        time.sleep(0.3)  # işletim sistemi cihazı bıraksın
+    kamera = cv2.VideoCapture(numara)
+    ctx = get_script_run_ctx()
+    if kamera.isOpened() and ctx is not None:
+        kayit["kamera"], kayit["oturum"] = kamera, ctx.session_id
+    return kamera
+
+
 def canli_bitir():
     """Kamerayı kapatır, seansı raporlanabilir sonuca çevirir."""
     kamerayi_kapat()
@@ -433,7 +470,10 @@ def canli_bitir():
     if seans is not None and seans.kare_no > 0:
         with st.spinner("Kayıt hazırlanıyor..."):
             sonuc = seans.bitir()
-        seans_ekle(sonuc, "Canlı kamera")
+        if sonuc.toplam_tekrar:
+            seans_ekle(sonuc, "Canlı kamera")
+        else:  # boş seans geçmişe, seriye ve rozetlere girmesin
+            durum.setdefault("kamera_hatasi", "Tekrar algılanmadı, seans kaydedilmedi.")
 
 
 def devam_ettir():
@@ -826,26 +866,7 @@ def sporcular_sayfasi():
     if not satirlar:
         st.caption("Dikkat isteyen sporcu yok.")
         return
-    components.html("""<script>
-        const d = window.parent.document;
-        const kucuk = s => (s || "").toLocaleLowerCase("tr");
-        function suz() {
-            const kutu = d.querySelector('input[aria-label="Sporcu ara"]');
-            if (!kutu) return;
-            if (!kutu.dataset.bagli) { kutu.dataset.bagli = "1"; kutu.addEventListener("input", suz); }
-            const aranan = kucuk(kutu.value.trim());
-            let gorunen = 0;
-            d.querySelectorAll('[class*="st-key-pano_satir_"]').forEach(satir => {
-                const ad = satir.querySelector("[data-ara]");
-                const uyar = !aranan || kucuk(ad ? ad.dataset.ara : satir.innerText).includes(aranan);
-                satir.style.display = uyar ? "" : "none";
-                if (uyar) gorunen++;
-            });
-            const bos = d.querySelector(".pano-bos");
-            if (bos) bos.style.display = gorunen ? "none" : "block";
-        }
-        setInterval(suz, 300);
-    </script>""", height=0)
+    components.html(sporcu_arama_betigi(), height=0)
     oranlar = [3, 2.6, 2.6, 0.5]
     bas = st.columns(oranlar, gap="small")
     for sutun, ad in zip(bas, ["Sporcu", "Bu hafta", "Durum", ""]):
@@ -915,6 +936,17 @@ def dinlenmeyi_bitir(goster):
         sayfa_ac("ana")
 
 
+@st.fragment(run_every=1)
+def dinlenme_sayaci(d):
+    """Geri sayım halkası. Sayfayı meşgul eden döngü yerine saniyede bir yalnızca bu parça yenilenir;
+    böylece önceki ekrandan kalan öğeler silinir. Süre bitince bir kez bip çalar."""
+    kalan = int(round(d["bitis"] - time.time()))
+    st.markdown(dinlenme_halkasi(max(kalan, 0), d.get("toplam", DINLENME_SN)), unsafe_allow_html=True)
+    if -2 <= kalan <= 0:  # aynı ses öğesi korunur, tekrar çalmaz
+        with st.container(key="ses_alani"):
+            st.audio(bip_sesi("basla", 1), format="audio/wav", autoplay=True)
+
+
 def dinlenme_sayfasi():
     """Setler arası dinlenme: kutlama kartı + geri sayım halkası; süre bitince bip. Sonraki set kamerayı açar."""
     d = durum.dinlenme
@@ -931,7 +963,8 @@ def dinlenme_sayfasi():
     plan = next((p for p in gun_plani(durum.surumler, durum.seanslar, datetime.now().date()) if p["egz"] == d["egz"]), None)
     kalan_set = (plan["set"] - plan["yapilan"]) if plan else 0
     sol, sag = st.columns([1, 1], gap="large", vertical_alignment="center")
-    halka = sol.empty()
+    with sol:
+        dinlenme_sayaci(d)
     with sag:
         st.markdown(f'<div class="dinlenme-bilgi"><b>Dinlenme zamanı</b><span>Kalan {kalan_set} set · '
                     f'nefesini düzenle, su iç.</span></div>', unsafe_allow_html=True)
@@ -943,16 +976,6 @@ def dinlenme_sayfasi():
         c1, c2 = st.columns(2)
         c1.button("Bu setin sonucu", width="stretch", on_click=lambda: durum.update(dinlenme_sonuc=True))
         c2.button("Bugünlük bitir", width="stretch", on_click=dinlenmeyi_bitir, args=(False,))
-    ses = st.container(key="ses_alani").empty()
-    while True:
-        kalan = int(round(d["bitis"] - time.time()))
-        halka.markdown(dinlenme_halkasi(max(kalan, 0), d.get("toplam", DINLENME_SN)), unsafe_allow_html=True)
-        if kalan <= 0:
-            if not d.get("bip"):
-                d["bip"] = True
-                ses.audio(bip_sesi("basla", 1), format="audio/wav", autoplay=True)
-            break
-        time.sleep(1)
 
 
 @st.dialog("Profil fotoğrafı", width="medium")
@@ -1059,14 +1082,17 @@ with st.sidebar:
     # Kenar çubuğunun tepesinde, kapatma (<<) düğmesinin hizasında küçük ev simgesi: ana sayfaya döner (CSS: stil.py)
     st.button("", key="ev_dugme", icon=":material/home:", help="Ana sayfa", disabled=durum.canli,
               on_click=menu_ac, args=("sporcular" if fizyo else "ana",))
-    if durum.canli:  # kamera açıkken hareket dikkati dağıtmasın: sabit logo
-        st.markdown(marka(), unsafe_allow_html=True)
-    else:
-        components.html(hareketli_logo(st.context.theme.type, "kenar"), height=56)  # marka yazısının üstünde
-        components.html(cam_betigi(), height=0)  # çerçeveli kutular buzlu cam (figur_arka_plan CSS'i)
-        with st.container(key="kenar_arka"):  # arka plan: logodan akan ışık + alttaki büyük figür (akıştan çıkar)
-            st.markdown(kenar_arka_plan(st.context.theme.type), unsafe_allow_html=True)
-        st.markdown(marka(logo=False), unsafe_allow_html=True)
+    # Üst bölüm tek kapta: kamera açıkken öğe sayısı değişse de altındaki menünün yeri kaymaz,
+    # yoksa Streamlit eski menüyü soluk bir kopya ("yansıma") olarak ekranda bırakıyor.
+    with st.container(key="kenar_ust"):
+        if durum.canli:  # kamera açıkken hareket dikkati dağıtmasın: sabit logo
+            st.markdown(marka(), unsafe_allow_html=True)
+        else:
+            components.html(hareketli_logo(st.context.theme.type, "kenar"), height=56)  # marka yazısının üstünde
+            components.html(cam_betigi(), height=0)  # çerçeveli kutular buzlu cam (figur_arka_plan CSS'i)
+            with st.container(key="kenar_arka"):  # arka plan: logodan akan ışık + alttaki büyük figür (akıştan çıkar)
+                st.markdown(kenar_arka_plan(st.context.theme.type), unsafe_allow_html=True)
+            st.markdown(marka(logo=False), unsafe_allow_html=True)
     rol_adi = "Spor hocası" if fizyo else "Sporcu"
     st.markdown(avatar_css("profil_dugme", foto_b64(kullanici["id"]), bas_harfler(kullanici["ad_soyad"]), 42),
                 unsafe_allow_html=True)
@@ -1267,6 +1293,9 @@ def program_tablosu():
                 continue
             if not gunler:
                 hatalar.append(f"{EGZERSIZ_ADLARI[egz]} için en az bir gün işaretleyin.")
+                continue
+            if pd.isna(r["Set"]) or pd.isna(r["Tekrar"]):  # hücre boşaltıldı
+                hatalar.append(f"{EGZERSIZ_ADLARI[egz]} için set ve tekrar sayısını girin.")
                 continue
             ayar = (gunler, int(r["Set"]), int(r["Tekrar"]))
             if p is None:
@@ -1681,8 +1710,9 @@ def seans_penceresi_kapat():
 def seans_penceresi():
     """Hoca için seans sonucu: sağ üstte ✕ olan geniş pencere; kapanınca hoca bulunduğu sayfada kalır."""
     k = secili_seans()
-    if k is None:  # silindi ya da kapandı: pencereyi bırak
-        st.rerun()
+    if k is None:  # silindi, kapandı ya da dosyası bozuk: pencere kapanır (yoksa sayfa sonsuz yenilenir)
+        durum.pop("seans_pencere", None)
+        return
     tarih = datetime.strptime(k["saat"], "%d.%m.%Y %H:%M")
     baslik = f"{EGZERSIZ_ADLARI[k['egzersiz']]} · {tarih.day} {AYLAR[tarih.month - 1]}"
 
@@ -1979,11 +2009,12 @@ else:
                     basla = c2[1].button(baslat_yazisi, type="primary", disabled=asagi >= yukari,
                                          icon=":material/videocam:", width="stretch")
                     kamera_alani = c2[2]
-                with kamera_alani.popover("Kamera", icon=":material/settings:", width="stretch"):
+                # Kamera numarası ve görüntü işleme ayarları tek açılır pencerede (sıradaki dar sütuna sığsın)
+                with kamera_alani.popover("Ayarlar", icon=":material/settings:", width="stretch"):
                     kamera_no = st.number_input("Kamera numarası", 0, 5, 0, key="kamera_no",
                                                 help="Dizüstünün kendi kamerası genelde 0'dır. "
                                                      "Harici USB kamera için 1 deneyin.")
-                with satir.popover("Görüntü işleme", icon=":material/tune:"):
+                    st.markdown("**Görüntü işleme**")
                     goruntu_ayar = goruntu_ayarlari("canli")
                 if basla or durum.pop("otomatik_baslat", False):
                     # Kamera ve poz modeli yüklenirken eski kurulum ekranı silik "hayalet" olarak kalmasın:
@@ -1995,7 +2026,7 @@ else:
                                 "Poz modeli hazırlanıyor, birazdan başlıyoruz.") + "</div>", unsafe_allow_html=True)
                     GERI_GETIR = ("<style>.st-key-kurulum_kutusu{display:block !important}"
                                   ".yukleniyor{display:none !important}</style>")
-                    kamera = cv2.VideoCapture(int(kamera_no))
+                    kamera = kamera_ac(int(kamera_no))
                     if not kamera.isOpened():
                         kamera.release()
                         st.markdown(GERI_GETIR, unsafe_allow_html=True)  # kamera açılamadı: kurulum kutusu geri gelir
@@ -2202,6 +2233,10 @@ else:
                 st.stop()
             bekleme.empty()
             cubuk.empty()
+            if not sonuc.toplam_tekrar:  # boş seans geçmişe, seriye ve rozetlere girmesin
+                st.warning("Video okunamadı, seans kaydedilmedi. Başka bir dosya deneyin." if not sonuc.toplam_kare else
+                           "Bu videoda tekrar algılanmadı, seans kaydedilmedi. Kişi baştan ayağa ve yandan görünmeli.")
+                st.stop()
             cekim = video_cekim_tarihi(yol)  # eski bir video bugünün planını doldurmasın: çekildiği güne yazılır
             if cekim and cekim.date() != datetime.now().date():
                 durum.hesap_mesaji = (f"Video {cekim.day} {AYLAR[cekim.month - 1]} tarihinde çekilmiş; "
