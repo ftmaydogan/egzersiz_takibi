@@ -3,6 +3,19 @@
 Videodaki kişinin iskelet noktalarını MediaPipe Pose ile çıkarır, eklem açılarından tekrar sayar,
 form hatalarını işaretler ve seans raporu (PDF/CSV) üretir.
 
+## Hızlı başlangıç (demo veriyle)
+
+Python 3.10 kurulu olsun, sonra proje klasöründe:
+
+| Sistem | Çalıştırma |
+|---|---|
+| macOS | `baslat.command` dosyasına çift tıklayın |
+| Windows | `baslat.bat` dosyasına çift tıklayın |
+| Linux | `./baslat.sh` |
+
+İlk açılışta paketler ve poz modeli iner, birkaç dakika sürer. Site `http://localhost:8501` adresinde açılır;
+çalıştığı pencere kapanırsa site de durur. Hesaplar ve parola `demo_veri/egzersiz_demo_HESAPLARI.txt` dosyasındadır.
+
 ## Kurulum
 
 Python 3.10 veya üstü gerekir.

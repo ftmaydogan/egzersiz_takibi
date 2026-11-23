@@ -1,0 +1,19 @@
+{
+ "egzersiz": "curl",
+ "asagi_esik": 50,
+ "yukari_esik": 150,
+ "fps": 15.330434781282333,
+ "toplam_kare": 1465,
+ "poz_bulunan_kare": 1095,
+ "sag_yan_kare": 977,
+ "gorunmez_kare": 359,
+ "iyilestirilen_kare": 0,
+ "ayarlar": {
+  "model": "lite",
+  "iyilestirme": "kapali",
+  "filtre": "ortalama"
+ },
+ "uyari_sayilari": {
+  "Dirseğini gövdene yakın tut": 76
+ }
+}

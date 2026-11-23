@@ -30,6 +30,7 @@ env/
 
 # Kullanıcı hesapları ve kayıtlı seanslar (kişisel veri)
 veri/
+veri_demo/
 !demo_veri/
 
 # Gizli ayarlar (fizyoterapist davet kodu)

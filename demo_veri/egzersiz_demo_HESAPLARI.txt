@@ -1,22 +1,19 @@
-SUNUM DEMO VERİSİ (gerçek veri/ klasörünüze dokunulmadı)
+SUNUM DEMO VERİSİ
 
 Tüm hesapların parolası: demo1234
 
 Spor hocası : sumeyra     (Sümeyra Tosun)
-Sporcular   : fatma       (Fatma Aydoğan – bugünkü hareketi biceps curl; 3 setin 2'si canlı gösterim için bırakıldı, diğer günler squat)
-              zeynep      (Zeynep Arslan – omuz: yana omuz kaldırma + curl)
-              emre        (Emre Demir    – şınav + squat)
-              elif        (Elif Şahin    – hocanın isteği onay bekliyor)
+Sporcular   : emre        (Emre Demir)
+              zeynep      (Zeynep Arslan)
+              fatma       (Fatma Aydoğan)
+              elif        (Elif Şahin – hocanın isteği onay bekliyor)
 Spor hocası davet kodu (yeni hoca hesabı için): demo
 
-Uygulamayı bu veriyle açmak (PowerShell, proje klasöründe):
-  cd C:\Users\Eftelya\egzersiz_takibi_uye
-  $env:EGZERSIZ_VERI = "C:\Users\Eftelya\egzersiz_demo_veri"
-  C:\Users\Eftelya\egzersiz_takibi\.venv\Scripts\python.exe -m streamlit run app.py
+Çalıştırmak için proje klasöründeki dosyaya çift tıklayın:
+  macOS   : baslat.command
+  Windows : baslat.bat
+  Linux   : ./baslat.sh
 
-  (Not: düz "python" komutu Python 3.10'u açıyor ve orada streamlit yok;
-   uygulamanın kütüphaneleri bu .venv içinde kurulu.)
-
-Veriyi sıfırdan yeniden üretmek (sunumdan hemen önce, tarihler bugüne göre kurulur):
-  cd C:\Users\Eftelya\egzersiz_takibi_uye
-  C:\Users\Eftelya\egzersiz_takibi\.venv\Scripts\python.exe C:\Users\Eftelya\egzersiz_demo_veri_kur.py C:\Users\Eftelya\egzersiz_takibi_uye C:\Users\Eftelya\egzersiz_demo_veri
+Uygulama bu klasörün bir kopyasını (veri_demo/) kullanır; buradaki veri değişmez.
+Veriyi başa almak için uygulamayı kapatıp veri_demo klasörünü silin.
+Haftalık lig her pazartesi sıfırlanır.
