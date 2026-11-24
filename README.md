@@ -78,8 +78,7 @@ Web arayüzü açılınca **Giriş yap / Üye ol** ekranı gelir. İki hesap tü
 | Seans notu | 🔒 Okur | Yazar (PDF raporuna girer) |
 | Seans silme | Kendi seansı | Hastasının seansı |
 
-Hasta önce kendisi üye olur ve kullanıcı adını fizyoterapistine verir. Fizyoterapist sol menüdeki
-**Hasta ekle / çıkar** ile hastayı listesine ekler ve **Hasta** listesinden seçer. Kartlardan bir
+Hasta önce kendisi üye olur, sol menüdeki **Hocanı seç** sayfasında fizyoterapistinin kartından **İstek gönder** der. Fizyoterapist **Sporcu istekleri** sayfasında isteği onaylayınca hasta listesine girer. Kartlardan bir
 egzersiz seçince kamera yerine **program paneli** açılır: hedef tekrar, süre sınırı ve eşikler
 belirlenip **Programa ekle** denir. Program atanmış hasta yalnızca programdaki egzersizleri görür;
 hedef ve süre kilitlidir. Programı olmayan hasta bütün egzersizleri varsayılan ayarlarla yapabilir.

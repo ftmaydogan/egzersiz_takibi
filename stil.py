@@ -89,6 +89,35 @@ def _imlec_degiskenleri(tema):
             f'--imlec-el: url("{_figur_imlec(tema, dugme=True)}") 3 3, pointer;')
 
 
+def tema_betigi(tema_tipi):
+    """Tema değişince sayfayı yeniden çalıştıran betik (components.html, yükseklik 0).
+    st.context.theme.type yalnızca yeniden çalıştırmada güncellenir; kullanıcı ayarlardan ya da sistemden temayı
+    değiştirince Streamlit'in kendi renkleri koyuya geçer ama bu dosyadaki palet açıkta kalır (yazılar görünmez).
+    Betik Streamlit'in gerçek temasını kenar çubuğunun zemininden okur (bu zemini CSS değiştirmez); sunucunun
+    bildiğiyle uyuşmazsa gizli "tema_yenile" düğmesine basar. Yeniden çalıştırmada tip düzelir ve döngü durur."""
+    if tema_tipi not in ("light", "dark"):
+        return ""
+    return f"""<script>
+    const SUNUCU = "{tema_tipi}";
+    let deneme = 0;
+    function gercekTema() {{
+        const d = window.parent.document;
+        const kenar = d.querySelector('[data-testid="stSidebar"]') || d.querySelector('[data-testid="stApp"]');
+        if (!kenar) return null;
+        const m = getComputedStyle(kenar).backgroundColor.match(/[\\d.]+/g);
+        if (!m || m.length < 3 || (m.length > 3 && +m[3] === 0)) return null;
+        const parlaklik = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255;
+        return parlaklik < 0.5 ? "dark" : "light";
+    }}
+    setInterval(() => {{
+        const t = gercekTema();
+        if (!t || t === SUNUCU || deneme >= 3) return;
+        const dugme = window.parent.document.querySelector('.st-key-tema_yenile button');
+        if (dugme) {{ deneme++; dugme.click(); }}
+    }}, 400);
+    </script>"""
+
+
 def css(tema_tipi=None):
     """Sayfa stili. tema_tipi: st.context.theme.type ("light" / "dark" / None).
     Bilinmiyorsa tarayıcının sistem ayarı (prefers-color-scheme) kullanılır."""
@@ -126,6 +155,7 @@ h1, h2, h3 {{ letter-spacing: -0.01em; }}
 h3 {{ font-weight: 600; }}
 
 [data-testid="stSidebar"] {{ border-right: 1px solid var(--cizgi); }}
+.st-key-tema_kutu {{ display: none !important; }}  /* tema_betigi ve bastığı gizli düğme */
 [data-testid="stSidebar"] h2 {{ font-size: 1.05rem; color: var(--soluk); font-weight: 600; }}
 
 .stButton > button, .stDownloadButton > button {{ border-radius: 10px; font-weight: 600; padding: 0.55rem 1.1rem; }}
@@ -593,6 +623,19 @@ button [data-testid="stMarkdownContainer"], button span:has(> [data-testid="stMa
             background: linear-gradient(135deg, var(--su), var(--vurgu)); color: #fff; font-size: 0.8rem; font-weight: 700; }}
 .hoca-av i {{ position: absolute; right: -1px; bottom: -1px; width: 0.6rem; height: 0.6rem; border-radius: 50%;
               background: var(--yesil); border: 2px solid var(--yuzey); }}
+/* "Hocanı seç" sayfası: fotoğraflı hoca kartları */
+.hoca-secim {{ display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.4rem 0 0.2rem; }}
+.hs-av {{ width: 5.5rem; height: 5.5rem; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.6rem;
+          background: linear-gradient(135deg, var(--su), var(--vurgu)) center/cover no-repeat; color: #fff;
+          font-size: 1.7rem; font-weight: 800; box-shadow: 0 0 0 4px var(--yuzey), 0 0 0 5px var(--cizgi); }}
+.hs-av[style] {{ background-size: cover; }}
+.hoca-secim b {{ font-size: 1.05rem; color: var(--murekkep); }}
+.hoca-secim small {{ font-size: 0.82rem; color: var(--soluk); }}
+.hs-sayi {{ margin-top: 0.45rem; font-size: 0.75rem; font-weight: 700; color: var(--vurgu); background: var(--vurgu-zemin);
+            border-radius: 999px; padding: 0.15rem 0.6rem; }}
+.hs-etiket {{ margin-top: 0.4rem; font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--amber);
+              background: var(--amber-zemin); border-radius: 999px; padding: 0.15rem 0.6rem; }}
+[class*="st-key-hoca_kart_"]:has(.hs-etiket) {{ border-color: var(--amber) !important; }}
 /* Çıkış: kenar çubuğunun sol alt köşesi. Kenar çubuğu içeriği tam boy sütun olur, düğme margin-top:auto ile en alta
    itilir; içerik uzunsa menünün altında akışta kalır. Fareyle üzerine gelince kırmızıya döner. */
 [data-testid="stSidebarContent"] {{ display: flex; flex-direction: column; }}
@@ -2227,7 +2270,7 @@ def bas_harfler(ad):
 _DAVET_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
                'stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4'
                'a4 4 0 0 1 4 4v2M16 11h6M19 8v6"/></svg>')
-_KOPYA_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+KOPYA_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
                'stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/>'
                '<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>')
 
@@ -2237,17 +2280,27 @@ DISLI_IKON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
               'c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1.1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.5c-1.9-.5-1.9-3 0-3.5'
               'a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>')
 
-def hoca_karti(kullanici_adi, hocalar):
-    """Kenar çubuğundaki spor hocası kartı (HTML). Hoca yoksa kesik çizgili davet kutusu: kullanıcı adı
-    tıklanınca panoya kopyalanır (cam_betigi'nin eklediği dinleyici). Hoca varsa her biri için kişi kartı."""
+def hoca_karti(hocalar):
+    """Kenar çubuğundaki spor hocası kartı (HTML). Hoca varsa her biri için kişi kartı; yoksa kesik çizgili
+    davet başlığı (altına app.py hocanın kullanıcı adını soran istek formunu koyar)."""
     if hocalar:
         return "".join(f'<div class="hoca-bagli"><span class="hoca-av">{escape(bas_harfler(ad))}<i></i></span>'
                        f'<div><b>{escape(ad)}</b><small>Spor hocanız · bağlı</small></div></div>' for ad in hocalar)
-    ad = escape("@" + kullanici_adi)
     return (f'<div class="hoca-davet">{_DAVET_IKON}<b>Spor hocanızı bağlayın</b>'
-            f'<small>Hocanız sizi bu kullanıcı adıyla ekler</small>'
-            f'<span class="hoca-ad" role="button" tabindex="0" data-kopya="{ad}" '
-            f'title="Kopyalamak için tıklayın">{ad} {_KOPYA_IKON}</span></div>')
+            f'<small>Hocanızı seçip istek gönderin; onaylayınca bağlanırsınız.</small></div>')
+
+
+def hoca_secim_karti(ad, kullanici_adi, sporcu_sayisi, foto_b64, istek_gitti):
+    """"Hocanı seç" sayfasındaki hoca kartının üst kısmı (HTML): büyük yuvarlak fotoğraf (yoksa baş harfler),
+    ad, kullanıcı adı ve sporcu sayısı. İstek gönderilmişse "İstek gönderildi" etiketi."""
+    if foto_b64:
+        avatar = f'<span class="hs-av" style="background-image:url(\'data:image/jpeg;base64,{foto_b64}\')"></span>'
+    else:
+        avatar = f'<span class="hs-av">{escape(bas_harfler(ad))}</span>'
+    sayi = f"{sporcu_sayisi} sporcu" if sporcu_sayisi else "Henüz sporcusu yok"
+    etiket = '<em class="hs-etiket">İstek gönderildi · onay bekleniyor</em>' if istek_gitti else ""
+    return (f'<div class="hoca-secim">{avatar}<b>{escape(ad)}</b><small>@{escape(kullanici_adi)}</small>'
+            f'<span class="hs-sayi">{sayi}</span>{etiket}</div>')
 
 
 def avatar_css(anahtar, foto_b64, harfler, boyut, tiklanir=False):

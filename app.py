@@ -33,13 +33,20 @@ from html import escape
 
 from plan import FORM_BONUSU, ilerleme_verisi, uyum, GUN_KISA, GUN_UZUN, SET_PUANI, gun_durumu, gun_plani, lig_puani, gun_metni, hafta_plani, set_metni, sonraki_antrenman
 from rozetler import TANIMLAR, hafta_seridi, kazanilanlar, rozetler, seri_hesapla
-from stil import (PALET, DISLI_IKON, cam_betigi, sporcu_arama_betigi, kenar_arka_plan, figur_arka_plan, giris_arka_plan, giris_tanitim, hareketli_logo, avatar_css, hoca_karti, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali, KISA_AD, canli_uyari, durum_karti, lig_gizli_gorsel, puan_rehberi, kart_html,
+from stil import (PALET, DISLI_IKON, KOPYA_IKON, hoca_secim_karti, tema_betigi, cam_betigi, sporcu_arama_betigi, kenar_arka_plan, figur_arka_plan, giris_arka_plan, giris_tanitim, hareketli_logo, avatar_css, hoca_karti, bos_durum, ilerleme_grafigi, kutlama_karti, dinlenme_halkasi, hafta_plani_html, marka, bas_harfler, sayfa_basligi, plan_satiri, takvim_hucresi, takvim_lejant, KART_BILGI, aci_grafigi, canli_panel, css, kart_simgesi, kurulum_adimlari, nasil_durmali, KISA_AD, canli_uyari, durum_karti, lig_gizli_gorsel, puan_rehberi, kart_html,
                   ayar_kutucuklari, lig_tablosu, ozet_kartlari, rozet_paneli, ust_bant)
 
 st.set_page_config(page_title="Egzersiz Takibi", page_icon="🦵", layout="wide")
 st.markdown(css(st.context.theme.type), unsafe_allow_html=True)
 
 durum = st.session_state
+
+# Tema uygulama açıkken değişince palet yeniden çalıştırmaya kadar eski temada kalıyordu: betik gizli düğmeye
+# basıp yeniden çalıştırır. Kamera açıkken yok (yeniden çalıştırma canlı seansı bitirir).
+if not durum.get("canli"):
+    with st.container(key="tema_kutu"):  # CSS ile gizli: sayfada yer kaplamaz
+        st.button("tema", key="tema_yenile")
+        components.html(tema_betigi(st.context.theme.type), height=0)
 
 # Fizyoterapist davet kodu: .streamlit/secrets.toml -> fizyoterapist_kodu = "..."
 try:
@@ -264,25 +271,24 @@ def seans_sil(no):
             sayfa_ac("gecmis")
 
 
-def hasta_ekle_formu():
-    """Hoca sporcuya bağlantı isteği gönderir; sporcu onaylayınca listeye girer."""
+def hoca_istegi(hoca_kullanici_adi):
+    """Sporcu "Hocanı seç" sayfasındaki karttan spor hocasına bağlantı isteği gönderir; hoca onaylayınca bağlanır."""
     try:
-        yeni = vt.hasta_ekle(kullanici["id"], durum.get("yeni_hasta", ""))
+        hoca = vt.hoca_istegi_gonder(kullanici["id"], hoca_kullanici_adi)
     except (ValueError, PermissionError) as e:
-        durum.hasta_hatasi = str(e)
+        durum.hoca_hatasi = str(e)
         return
-    durum.yeni_hasta = ""
-    durum.hesap_mesaji = f"{yeni['ad_soyad']} adlı sporcuya istek gönderildi. Onaylayınca listenize eklenecek."
+    durum.hesap_mesaji = f"{hoca['ad_soyad']} adlı spor hocasına istek gönderildi. Onaylayınca bağlanacaksınız."
 
 
-def istek_yanitla(fizyo_id, onay):
+def istek_yanitla(hasta_id, onay):
+    """Hoca sporcunun isteğini onaylar ya da reddeder."""
     try:
-        vt.istek_yanitla(kullanici["id"], fizyo_id, onay)
-    except ValueError as e:
+        vt.istek_yanitla(kullanici["id"], hasta_id, onay)
+    except (ValueError, PermissionError) as e:
         durum.hesap_mesaji = str(e)
         return
-    durum.hesap_mesaji = "Spor hocanıza bağlandınız; programınız artık burada görünecek." if onay else "İstek reddedildi."
-    hasta_sec(kullanici)
+    durum.hesap_mesaji = "Sporcu listenize eklendi." if onay else "İstek reddedildi."
 
 
 def hastayi_cikar(hasta_id):
@@ -355,10 +361,24 @@ def cikarma_onayi(egzersizler):
         st.rerun()
 
 
+@st.dialog("Hocanızdan ayrılmak istiyor musunuz?")
+def hocadan_ayrilma_onayi(hoca):
+    st.write(f"**{hoca['ad_soyad']}** artık programınızı ve seanslarınızı göremeyecek; programınız kapanacak. "
+             "Seanslarınız ve geçmişiniz silinmez. Sonra yeni bir hocaya istek gönderebilirsiniz.")
+    c1, c2 = st.columns(2)
+    if c1.button("Evet, ayrıl", type="primary", width="stretch"):
+        vt.hocadan_ayril(kullanici["id"])
+        hasta_sec(kullanici)
+        durum.hesap_mesaji = "Spor hocanızdan ayrıldınız."
+        st.rerun()
+    if c2.button("Vazgeç", width="stretch"):
+        st.rerun()
+
+
 @st.dialog("Sporcu listeden çıkarılsın mı?")
 def sporcu_cikarma_onayi(sporcu):
     st.write(f"**{sporcu['ad_soyad']}** listenizden çıkarılacak ve programı kapanacak. Sporcunun hesabı ve "
-             "seansları silinmez; tekrar eklemek için yeni istek göndermeniz gerekir.")
+             "seansları silinmez; tekrar eklenmesi için sporcunun yeniden istek göndermesi gerekir.")
     c1, c2 = st.columns(2)
     if c1.button("Evet, çıkar", type="primary", width="stretch"):
         hastayi_cikar(sporcu["id"])
@@ -808,9 +828,9 @@ def sporcular_sayfasi():
     if not ozetler:
         st.markdown(sayfa_basligi("Sporcularım", ""), unsafe_allow_html=True)
         st.markdown(bos_durum("grup", "Henüz sporcunuz yok",
-                              "Sporcunun kullanıcı adıyla istek gönderin; sporcu onaylayınca burada görünür."),
+                              "Sporcular \u201cHocanı seç\u201d sayfasında sizi seçip istek gönderir; onayladığınızda burada görünür."),
                     unsafe_allow_html=True)
-        st.button("Sporcu ekle", icon=":material/person_add:", type="primary", on_click=menu_ac, args=("davet",))
+        st.button("Sporcu istekleri", icon=":material/person_add:", type="primary", on_click=menu_ac, args=("davet",))
         return
     bugun = datetime.now().date()
     pazartesi = bugun - timedelta(days=bugun.weekday())
@@ -1005,9 +1025,43 @@ def foto_penceresi():
             st.rerun()
 
 
+def hocalar_sayfasi():
+    """Sporcunun spor hocası seçtiği sayfa: her hoca için fotoğraflı kart ve "İstek gönder" düğmesi.
+    Bekleyen istek varsa o hocanın kartında "İstek gönderildi" görünür; başka karta gönderilen istek eskisinin yerine geçer."""
+    st.markdown(sayfa_basligi("Spor hocanı seç", "Bir hocaya istek gönder; onaylayınca programını ve seanslarını görebilir"),
+                unsafe_allow_html=True)
+    if hata := durum.pop("hoca_hatasi", None):
+        st.error(hata)
+    if bagli := vt.fizyoterapistleri_getir(kullanici["id"]):
+        st.success(f"Spor hocanız: **{bagli[0]['ad_soyad']}**. Her sporcunun tek spor hocası olabilir.")
+        return
+    hocalar = vt.hocalari_listele()
+    if not hocalar:
+        st.markdown(bos_durum("grup", "Henüz spor hocası yok", "Kayıtlı bir spor hocası olunca burada görünür."),
+                    unsafe_allow_html=True)
+        return
+    if len(hocalar) > 6:
+        ara = st.text_input("Hoca ara", placeholder="Ad ya da kullanıcı adı", icon=":material/search:",
+                            label_visibility="collapsed").strip().casefold()
+        if ara:
+            hocalar = [h for h in hocalar if ara in h["ad_soyad"].casefold() or ara in h["kullanici_adi"]]
+    bekleyen = {h["id"] for h in vt.istekleri_getir(kullanici["id"])}
+    sutunlar = st.columns(3, gap="medium")
+    for i, h in enumerate(hocalar):
+        with sutunlar[i % 3], st.container(border=True, key=f"hoca_kart_{h['id']}"):
+            st.markdown(hoca_secim_karti(h["ad_soyad"], h["kullanici_adi"], h["sporcu_sayisi"], foto_b64(h["id"]),
+                                         h["id"] in bekleyen), unsafe_allow_html=True)
+            if h["id"] in bekleyen:
+                st.button("İsteği geri çek", key=f"hoca_geri_{h['id']}", width="stretch",
+                          on_click=vt.istek_iptal, args=(kullanici["id"],))
+            else:
+                st.button("İstek gönder", key=f"hoca_istek_{h['id']}", type="primary", width="stretch",
+                          icon=":material/send:", on_click=hoca_istegi, args=(h["kullanici_adi"],))
+
+
 def profil_sayfasi(rol_adi):
     """İsme tıklayınca açılan Profilim sayfası: fotoğraf, kişisel bilgiler, parola.
-    Kullanıcı adı ve hesap türü değiştirilemez (hoca sporcuyu kullanıcı adıyla ekler)."""
+    Kullanıcı adı ve hesap türü değiştirilemez. Sporcu buradan hocasından ayrılabilir."""
     st.markdown(sayfa_basligi("Profilim", "Hesap bilgileriniz, fotoğrafınız ve güvenlik ayarlarınız"),
                 unsafe_allow_html=True)
     foto_var = vt.profil_foto_yolu(kullanici["id"]) is not None
@@ -1039,7 +1093,7 @@ def profil_sayfasi(rol_adi):
         with st.form("ad_formu", border=False):
             yeni_ad = st.text_input("Ad soyad", value=kullanici["ad_soyad"], max_chars=60)
             st.text_input("Kullanıcı adı", value="@" + kullanici["kullanici_adi"], disabled=True,
-                          help="Kullanıcı adı değiştirilemez; spor hocanız sizi bununla listesine ekler.")
+                          help="Kullanıcı adı değiştirilemez; spor hocanız sizi bununla tanır.")
             st.text_input("Hesap türü", value=rol_adi, disabled=True)
             if st.form_submit_button("Değişiklikleri kaydet", type="primary", icon=":material/save:"):
                 try:
@@ -1072,6 +1126,14 @@ def profil_sayfasi(rol_adi):
                         durum.hesap_mesaji = "Parolanız değiştirildi. Diğer cihazlarda yeniden giriş gerekecek."
                         st.rerun()
 
+    if not fizyo and (hocalar := vt.fizyoterapistleri_getir(kullanici["id"])):
+        with st.container(border=True, key="hoca_ayril_kutu"):
+            c1, c2 = st.columns([3, 1.2], vertical_alignment="center")
+            c1.markdown(f"**Spor hocası** · {escape(hocalar[0]['ad_soyad'])}  \n"
+                        ":gray[Ayrılırsanız programınız kapanır; seanslarınız ve geçmişiniz sizde kalır.]")
+            if c2.button("Hocamdan ayrıl", icon=":material/link_off:", width="stretch", disabled=durum.canli):
+                hocadan_ayrilma_onayi(hocalar[0])
+
 
 # Giriş sonrası her sayfanın arkasında kayan egzersiz figürleri (sporcu ve hoca); kamera açıkken yok
 if not durum.canli:
@@ -1103,22 +1165,38 @@ with st.sidebar:
         st.markdown(f'<span class="profil-disli" aria-hidden="true">{DISLI_IKON}</span>', unsafe_allow_html=True)
     if mesaj := durum.pop("hesap_mesaji", None):
         st.toast(mesaj, icon=":material/check_circle:")
+    if not durum.canli:  # kamera açıkken toast dikkat dağıtmasın; durunca gösterilir
+        for haber in vt.bildirimleri_al(kullanici["id"]):  # istek onay/ret, listeden çıkarma, ayrılma
+            st.toast(haber, icon=":material/notifications:", duration="long")
+        if fizyo:  # yeni gelen sporcu istekleri: giriş yapınca ve oturum sırasında gelenler bir kez haber verilir
+            gosterilen = durum.setdefault("gosterilen_istekler", set())
+            yeniler = [b for b in vt.istekleri_getir(kullanici["id"]) if b["id"] not in gosterilen]
+            if yeniler:
+                gosterilen.update(b["id"] for b in yeniler)
+                kim = yeniler[0]["ad_soyad"] if len(yeniler) == 1 else f"{len(yeniler)} sporcu"
+                st.toast(f"{kim} size bağlantı isteği gönderdi. Sporcu istekleri sayfasından yanıtlayabilirsiniz.",
+                         icon=":material/person_add:", duration="long")
 
     if fizyo:  # hoca: sporcu seçimi Sporcularım sayfasından yapılır; menüde yalnızca üç sayfa
         st.divider()
     else:
-        for istek in vt.istekleri_getir(kullanici["id"]):  # hocadan gelen bağlantı isteği: sporcu onaylar
-            with st.container(border=True, key=f"istek_kart_{istek['id']}"):
-                st.markdown(f'<div class="istek-baslik"><span>Bağlantı isteği</span><b>{escape(istek["ad_soyad"])}</b>'
-                            f'<small>sizi sporcusu olarak eklemek istiyor. Onaylarsanız programınızı, seanslarınızı '
-                            f've raporlarınızı görebilir.</small></div>', unsafe_allow_html=True)
-                c1, c2 = st.columns(2)
-                c1.button("Onayla", key=f"istek_onay_{istek['id']}", type="primary", width="stretch",
-                          icon=":material/check:", on_click=istek_yanitla, args=(istek["id"], True))
-                c2.button("Reddet", key=f"istek_red_{istek['id']}", width="stretch",
-                          on_click=istek_yanitla, args=(istek["id"], False))
         fizyolar = vt.fizyoterapistleri_getir(kullanici["id"])
-        st.markdown(hoca_karti(kullanici["kullanici_adi"], [f["ad_soyad"] for f in fizyolar]), unsafe_allow_html=True)
+        if fizyolar:
+            st.markdown(hoca_karti([f["ad_soyad"] for f in fizyolar]), unsafe_allow_html=True)
+        elif bekleyen := vt.istekleri_getir(kullanici["id"]):  # sporcunun gönderdiği istek: hoca onaylayacak
+            hoca = bekleyen[0]
+            with st.container(border=True, key=f"istek_kart_{hoca['id']}"):
+                st.markdown(f'<div class="istek-baslik"><span>Onay bekleniyor</span><b>{escape(hoca["ad_soyad"])}</b>'
+                            f'<small>@{escape(hoca["kullanici_adi"])} · Onaylarsa programınızı, seanslarınızı '
+                            f've raporlarınızı görebilir.</small></div>', unsafe_allow_html=True)
+                st.button("İsteği geri çek", key="istek_iptal", width="stretch",
+                          on_click=vt.istek_iptal, args=(kullanici["id"],))
+        else:  # hocası yok: "Hocanı seç" sayfasındaki kartlardan birine istek gönderir
+            with st.container(border=True, key="hoca_istek_kutu"):
+                st.markdown(hoca_karti([]), unsafe_allow_html=True)
+                st.button("Hocanı seç", key="hoca_sec_dugme", icon=":material/person_search:", width="stretch",
+                          type="secondary" if durum.sayfa == "hocalar" else "primary", disabled=durum.canli,
+                          on_click=sayfa_ac, args=("hocalar",))
 
     ana_gorunum = durum.sayfa == "ana" or durum.canli
     if fizyo:
@@ -1127,7 +1205,7 @@ with st.sidebar:
         bekleyen_sayi = len(vt.istekleri_getir(kullanici["id"]))
         menu = [("sporcular", "Sporcularım", ":material/groups:"),
                 ("lig", "Haftalık lig", ":material/leaderboard:"),
-                ("davet", "Sporcu ekle" + (f" · {bekleyen_sayi} bekliyor" if bekleyen_sayi else ""),
+                ("davet", "Sporcu istekleri" + (f" · {bekleyen_sayi} bekliyor" if bekleyen_sayi else ""),
                  ":material/person_add:")]
     else:
         etkin = "gecmis" if durum.sayfa in ("seans", "gun") else durum.sayfa  # gün ve seans, geçmişin altında
@@ -1171,6 +1249,10 @@ if durum.get("son_konum") != _konum:  # başka sayfaya geçildi: önceki kaydır
 
 if durum.sayfa == "profil" and not durum.canli:
     profil_sayfasi(rol_adi)
+    st.stop()
+
+if durum.sayfa == "hocalar" and not fizyo and not durum.canli:
+    hocalar_sayfasi()
     st.stop()
 
 if not os.path.exists(MODEL_DOSYASI):
@@ -1535,43 +1617,40 @@ def hoca_program():
 
 
 def davet_sayfasi():
-    """Sporcu ekleme: solda istek formu ve onay bekleyenler, sağda "nasıl çalışır" adımları."""
-    st.markdown(sayfa_basligi("Sporcu ekle", "Kullanıcı adıyla istek gönderin; sporcu onaylayınca listenize eklenir"),
+    """Sporcu istekleri: solda hocanın kullanıcı adı ve gelen istekler (onayla/reddet), sağda "nasıl çalışır"."""
+    st.markdown(sayfa_basligi("Sporcu istekleri", "Sporcular listeden sizi seçip istek gönderir; onaylayınca listenize eklenir"),
                 unsafe_allow_html=True)
     sol, sag = st.columns([3, 2], gap="large")
     with sol:
         with st.container(border=True, key="davet_kutu"):
-            st.markdown('<p class="davet-baslik">Sporcuya istek gönder</p>'
-                        '<p class="davet-alt">Sporcunun kullanıcı adını yazın.</p>', unsafe_allow_html=True)
-            with st.form("davet_formu", clear_on_submit=False, border=False):
-                f1, f2 = st.columns([2.4, 1.6], vertical_alignment="bottom")
-                f1.text_input("Sporcunun kullanıcı adı", key="yeni_hasta", placeholder="ayse.yilmaz",
-                              icon=":material/alternate_email:", label_visibility="collapsed")
-                f2.form_submit_button("İstek gönder", icon=":material/send:", type="primary", width="stretch",
-                                      on_click=hasta_ekle_formu)
-            if durum.get("hasta_hatasi"):
-                st.error(durum.pop("hasta_hatasi"))
+            ad = escape("@" + kullanici["kullanici_adi"])
+            st.markdown('<p class="davet-baslik">Kullanıcı adınız</p>'
+                        '<p class="davet-alt">Sporcular sizi listeden adınızla bulur; bu kullanıcı adı ayırt etmeye yarar.</p>'
+                        f'<span class="hoca-ad" role="button" tabindex="0" data-kopya="{ad}" '
+                        f'title="Kopyalamak için tıklayın">{ad} {KOPYA_IKON}</span>', unsafe_allow_html=True)
         bekleyen = vt.istekleri_getir(kullanici["id"])
-        st.markdown(f'<p class="bolum-baslik" style="margin-top:1.4rem">Onay bekleyen istekler'
+        st.markdown(f'<p class="bolum-baslik" style="margin-top:1.4rem">Gelen istekler'
                     f'{f" · {len(bekleyen)}" if bekleyen else ""}</p>', unsafe_allow_html=True)
         if not bekleyen:
             st.markdown(bos_durum("grup", "Bekleyen istek yok",
-                                  "Gönderdiğiniz istekler sporcu onaylayana kadar burada görünür."),
+                                  "Sporcuların gönderdiği istekler siz yanıtlayana kadar burada görünür."),
                         unsafe_allow_html=True)
         for b in bekleyen:
             with st.container(key=f"bekleyen_{b['id']}"):
-                c1, c2 = st.columns([4, 1.2], vertical_alignment="center")
+                c1, c2, c3 = st.columns([4, 1.2, 1.2], vertical_alignment="center")
                 harfler = "".join(p[0] for p in b["ad_soyad"].split()[:2])
                 c1.markdown(f'<div class="bekle-kisi"><i>{escape(harfler)}</i><div><b>{escape(b["ad_soyad"])}</b>'
                             f'<small>@{escape(b["kullanici_adi"])}</small>'
-                            f'<em class="bekle-chip">Onay bekleniyor</em></div></div>', unsafe_allow_html=True)
-                c2.button("İptal et", key=f"istek_iptal_{b['id']}", width="stretch",
-                          on_click=vt.istek_iptal, args=(kullanici["id"], b["id"]))
+                            f'<em class="bekle-chip">Onayınızı bekliyor</em></div></div>', unsafe_allow_html=True)
+                c2.button("Onayla", key=f"istek_onay_{b['id']}", type="primary", width="stretch",
+                          icon=":material/check:", on_click=istek_yanitla, args=(b["id"], True))
+                c3.button("Reddet", key=f"istek_red_{b['id']}", width="stretch",
+                          on_click=istek_yanitla, args=(b["id"], False))
     with sag:
         adimlar = [("Sporcu üye olur", "Giriş ekranında “Üye ol” der, hesap türü olarak <b>Sporcu</b>’yu seçer."),
-                   ("Kullanıcı adını paylaşır", "Size kullanıcı adını söyler."),
-                   ("Siz istek gönderirsiniz", "Kullanıcı adını soldaki kutuya yazıp gönderirsiniz."),
-                   ("Sporcu onaylar", "Onaylayınca Sporcularım listenizde görünür. Her sporcunun tek spor hocası olur.")]
+                   ("Sporcu sizi seçer", "“Hocanı seç” sayfasında kartınızdan istek gönderir."),
+                   ("İstek gönderir", "İstek bu sayfaya düşer; menüde bekleyen sayısı görünür."),
+                   ("Siz onaylarsınız", "Onaylayınca Sporcularım listenizde görünür. Her sporcunun tek spor hocası olur.")]
         st.markdown('<div class="adim-kart"><p class="davet-baslik">Nasıl çalışır?</p><ol class="davet-adimlar">'
                     + "".join(f"<li><i>{n}</i><div><b>{b}</b><span>{a}</span></div></li>"
                               for n, (b, a) in enumerate(adimlar, 1)) + "</ol></div>", unsafe_allow_html=True)

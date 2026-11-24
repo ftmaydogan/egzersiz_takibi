@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS esikler (
     dinlenme     INTEGER NOT NULL DEFAULT 60,      -- setler arası dinlenme (sn)
     PRIMARY KEY (hasta_id, egzersiz)
 );
--- Spor hocasının bağlantı isteği: sporcu onaylayınca hasta_baglari'na geçer (hasta_baglari = onaylı bağlar)
+-- Sporcunun spor hocasına bağlantı isteği: hoca onaylayınca hasta_baglari'na geçer (hasta_baglari = onaylı bağlar)
 CREATE TABLE IF NOT EXISTS baglanti_istekleri (
     fizyo_id INTEGER NOT NULL REFERENCES kullanicilar(id),
     hasta_id INTEGER NOT NULL REFERENCES kullanicilar(id),
@@ -106,6 +106,13 @@ CREATE TABLE IF NOT EXISTS program_surumleri (
     hedef     INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS surum_hasta ON program_surumleri(hasta_id);
+-- Kişiye bir kez gösterilecek haberler (istek onaylandı/reddedildi, hocadan ayrıldı...): gösterilince silinir
+CREATE TABLE IF NOT EXISTS bildirimler (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    alici_id INTEGER NOT NULL REFERENCES kullanicilar(id),
+    metin    TEXT NOT NULL,
+    tarih    TEXT NOT NULL
+);
 -- Hocanın örnek videoları: egzersiz başına bir video (dosya veri/ornek_videolar/ altında)
 CREATE TABLE IF NOT EXISTS ornek_videolar (
     fizyo_id   INTEGER NOT NULL REFERENCES kullanicilar(id),
@@ -265,29 +272,39 @@ def _bagli_fizyo(vt, isteyen_id, hasta_id):
 
 
 # ---------------- Fizyoterapist - hasta bağları ----------------
-def hasta_ekle(fizyo_id, hasta_kullanici_adi):
-    """Spor hocası sporcuya bağlantı isteği gönderir; sporcu onaylayınca listeye girer. Sporcuyu döndürür.
-    Her sporcunun tek spor hocası olur: başka bir hocaya bağlı sporcuya istek gönderilemez."""
+def hoca_istegi_gonder(hasta_id, hoca_kullanici_adi):
+    """Sporcu spor hocasına bağlantı isteği gönderir; hoca onaylayınca hocanın listesine girer. Hocayı döndürür.
+    Her sporcunun tek spor hocası olur: hocası olan sporcu istek gönderemez. Bekleyen tek istek tutulur;
+    yeni istek eskisinin yerine geçer."""
     with closing(_baglan()) as vt, vt:
-        if _rol(vt, fizyo_id) != FIZYOTERAPIST:
-            raise PermissionError("Yalnızca spor hocaları sporcu ekleyebilir.")
+        if _rol(vt, hasta_id) != HASTA:
+            raise PermissionError("Yalnızca sporcular spor hocasına istek gönderebilir.")
         satir = vt.execute("SELECT * FROM kullanicilar WHERE kullanici_adi = ?",
-                           (hasta_kullanici_adi.strip().lstrip("@").lower(),)).fetchone()
+                           (hoca_kullanici_adi.strip().lstrip("@").lower(),)).fetchone()
         if satir is None:
-            raise ValueError("Bu kullanıcı adıyla bir hesap yok. Sporcunun önce üye olması gerekir.")
-        if satir["rol"] != HASTA:
-            raise ValueError("Bu hesap bir sporcu hesabı değil.")
-        hocasi = vt.execute("SELECT fizyo_id FROM hasta_baglari WHERE hasta_id = ?", (satir["id"],)).fetchone()
-        if hocasi and hocasi["fizyo_id"] == fizyo_id:
-            raise ValueError("Bu sporcu zaten listenizde.")
+            raise ValueError("Bu kullanıcı adıyla bir hesap yok. Spor hocanızın kullanıcı adını kontrol edin.")
+        if satir["rol"] != FIZYOTERAPIST:
+            raise ValueError("Bu hesap bir spor hocası hesabı değil.")
+        hocasi = vt.execute("SELECT fizyo_id FROM hasta_baglari WHERE hasta_id = ?", (hasta_id,)).fetchone()
+        if hocasi and hocasi["fizyo_id"] == satir["id"]:
+            raise ValueError("Zaten bu spor hocasına bağlısınız.")
         if hocasi:
-            raise ValueError("Bu sporcunun zaten bir spor hocası var. Her sporcunun tek spor hocası olabilir.")
-        vt.execute("INSERT OR REPLACE INTO baglanti_istekleri VALUES (?, ?, ?)", (fizyo_id, satir["id"], _simdi()))
+            raise ValueError("Zaten bir spor hocanız var. Her sporcunun tek spor hocası olabilir.")
+        vt.execute("DELETE FROM baglanti_istekleri WHERE hasta_id = ?", (hasta_id,))
+        vt.execute("INSERT INTO baglanti_istekleri VALUES (?, ?, ?)", (satir["id"], hasta_id, _simdi()))
     return _kullanici(satir)
 
 
+def hocalari_listele():
+    """Sporcunun istek göndermek için seçebileceği bütün spor hocaları (ada göre sıralı), sporcu sayılarıyla."""
+    with closing(_baglan()) as vt:
+        satirlar = vt.execute("SELECT k.*, (SELECT COUNT(*) FROM hasta_baglari b WHERE b.fizyo_id = k.id) AS sporcu_sayisi "
+                              "FROM kullanicilar k WHERE k.rol = ? ORDER BY k.ad_soyad", (FIZYOTERAPIST,)).fetchall()
+    return [_kullanici(r) | {"sporcu_sayisi": r["sporcu_sayisi"]} for r in satirlar]
+
+
 def istekleri_getir(kullanici_id):
-    """Bekleyen bağlantı istekleri. Sporcu için: istek gönderen hocalar; hoca için: onay bekleyen sporcular."""
+    """Bekleyen bağlantı istekleri. Hoca için: istek gönderen sporcular; sporcu için: istek gönderdiği hoca."""
     with closing(_baglan()) as vt:
         if _rol(vt, kullanici_id) == FIZYOTERAPIST:
             satirlar = vt.execute("SELECT k.* FROM baglanti_istekleri i JOIN kullanicilar k ON k.id = i.hasta_id "
@@ -298,37 +315,79 @@ def istekleri_getir(kullanici_id):
     return [_kullanici(r) for r in satirlar]
 
 
-def istek_yanitla(hasta_id, fizyo_id, onay):
-    """Sporcu isteği onaylar ya da reddeder. Onayda sporcunun diğer bütün istekleri düşer (tek hoca)."""
+def istek_yanitla(fizyo_id, hasta_id, onay):
+    """Spor hocası sporcunun isteğini onaylar ya da reddeder. Onayda sporcunun bekleyen istekleri düşer."""
     with closing(_baglan()) as vt, vt:
+        if _rol(vt, fizyo_id) != FIZYOTERAPIST:
+            raise PermissionError("İstekleri yalnızca spor hocası yanıtlayabilir.")
         if not vt.execute("SELECT 1 FROM baglanti_istekleri WHERE fizyo_id = ? AND hasta_id = ?",
                           (fizyo_id, hasta_id)).fetchone():
             raise ValueError("Bu istek artık geçerli değil.")
         if onay:
             if vt.execute("SELECT 1 FROM hasta_baglari WHERE hasta_id = ?", (hasta_id,)).fetchone():
-                raise ValueError("Zaten bir spor hocanız var.")
+                vt.execute("DELETE FROM baglanti_istekleri WHERE hasta_id = ?", (hasta_id,))
+                raise ValueError("Bu sporcunun artık başka bir spor hocası var.")
             vt.execute("INSERT INTO hasta_baglari VALUES (?, ?)", (fizyo_id, hasta_id))
             vt.execute("DELETE FROM baglanti_istekleri WHERE hasta_id = ?", (hasta_id,))
+            _bildir(vt, hasta_id, f"{_ad(vt, fizyo_id)} isteğinizi onayladı; artık spor hocanız.")
         else:
             vt.execute("DELETE FROM baglanti_istekleri WHERE fizyo_id = ? AND hasta_id = ?", (fizyo_id, hasta_id))
+            _bildir(vt, hasta_id, f"{_ad(vt, fizyo_id)} isteğinizi kabul etmedi. Başka bir hoca seçebilirsiniz.")
 
 
-def istek_iptal(fizyo_id, hasta_id):
+def istek_iptal(hasta_id):
+    """Sporcu bekleyen isteğini geri çeker."""
     with closing(_baglan()) as vt, vt:
-        vt.execute("DELETE FROM baglanti_istekleri WHERE fizyo_id = ? AND hasta_id = ?", (fizyo_id, hasta_id))
+        vt.execute("DELETE FROM baglanti_istekleri WHERE hasta_id = ?", (hasta_id,))
+
+
+def _bagi_kopar(vt, fizyo_id, hasta_id):
+    """Bağı kaldırır ve sporcunun programını kapatır (değiştirebilecek hoca kalmadığı için kilitli program
+    bırakılmaz). Seanslar ve geçmiş plan sürümleri sporcunun hesabında kalır; takvimdeki geçmiş korunur.
+    Bağ yoksa False."""
+    if not vt.execute("SELECT 1 FROM hasta_baglari WHERE fizyo_id = ? AND hasta_id = ?",
+                      (fizyo_id, hasta_id)).fetchone():
+        return False
+    vt.execute("DELETE FROM hasta_baglari WHERE fizyo_id = ? AND hasta_id = ?", (fizyo_id, hasta_id))
+    for r in vt.execute("SELECT egzersiz FROM esikler WHERE hasta_id = ?", (hasta_id,)).fetchall():
+        _surum_ekle(vt, hasta_id, r["egzersiz"], "", 0, 0)
+    vt.execute("DELETE FROM esikler WHERE hasta_id = ?", (hasta_id,))
+    return True
 
 
 def hasta_cikar(fizyo_id, hasta_id):
-    """Bağı kaldırır ve sporcunun programını kapatır (değiştirebilecek hoca kalmadığı için kilitli program
-    bırakılmaz). Seanslar ve geçmiş plan sürümleri sporcunun hesabında kalır; takvimdeki geçmiş korunur."""
+    """Hoca sporcuyu listesinden çıkarır; sporcuya haber gider."""
     with closing(_baglan()) as vt, vt:
-        if not vt.execute("SELECT 1 FROM hasta_baglari WHERE fizyo_id = ? AND hasta_id = ?",
-                          (fizyo_id, hasta_id)).fetchone():
-            return
-        vt.execute("DELETE FROM hasta_baglari WHERE fizyo_id = ? AND hasta_id = ?", (fizyo_id, hasta_id))
-        for r in vt.execute("SELECT egzersiz FROM esikler WHERE hasta_id = ?", (hasta_id,)).fetchall():
-            _surum_ekle(vt, hasta_id, r["egzersiz"], "", 0, 0)
-        vt.execute("DELETE FROM esikler WHERE hasta_id = ?", (hasta_id,))
+        if _bagi_kopar(vt, fizyo_id, hasta_id):
+            _bildir(vt, hasta_id, f"{_ad(vt, fizyo_id)} sizi sporcu listesinden çıkardı. Yeni bir hoca seçebilirsiniz.")
+
+
+def hocadan_ayril(hasta_id):
+    """Sporcu spor hocasından ayrılır (program kapanır, seanslar kalır); hocaya haber gider."""
+    with closing(_baglan()) as vt, vt:
+        satir = vt.execute("SELECT fizyo_id FROM hasta_baglari WHERE hasta_id = ?", (hasta_id,)).fetchone()
+        if satir and _bagi_kopar(vt, satir["fizyo_id"], hasta_id):
+            _bildir(vt, satir["fizyo_id"], f"{_ad(vt, hasta_id)} sporcu listenizden ayrıldı.")
+
+
+def _ad(vt, kullanici_id):
+    satir = vt.execute("SELECT ad_soyad FROM kullanicilar WHERE id = ?", (kullanici_id,)).fetchone()
+    return ad_bicimle(satir["ad_soyad"]) if satir else "Bir kullanıcı"
+
+
+def _bildir(vt, alici_id, metin):
+    vt.execute("INSERT INTO bildirimler (alici_id, metin, tarih) VALUES (?, ?, ?)", (alici_id, metin, _simdi()))
+
+
+def bildirimleri_al(kullanici_id):
+    """Kişinin bekleyen haberlerini (eskiden yeniye) döndürür ve siler: her haber bir kez gösterilir."""
+    with closing(_baglan()) as vt, vt:
+        satirlar = vt.execute("SELECT id, metin FROM bildirimler WHERE alici_id = ? ORDER BY id",
+                              (kullanici_id,)).fetchall()
+        if satirlar:
+            vt.execute(f"DELETE FROM bildirimler WHERE id IN ({','.join('?' * len(satirlar))})",
+                       [r["id"] for r in satirlar])
+    return [r["metin"] for r in satirlar]
 
 
 def hastalari_getir(fizyo_id):

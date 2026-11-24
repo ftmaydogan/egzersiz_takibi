@@ -66,11 +66,11 @@ sporcular = {
     "zeynep": vt.kullanici_olustur("zeynep", "Zeynep Arslan", PAROLA),
     "emre": vt.kullanici_olustur("emre", "Emre Demir", PAROLA),
 }
-vt.kullanici_olustur("elif", "Elif Şahin", PAROLA)
+elif_ = vt.kullanici_olustur("elif", "Elif Şahin", PAROLA)
 for ad in sporcular:
-    vt.hasta_ekle(hoca["id"], ad)
-    vt.istek_yanitla(sporcular[ad]["id"], hoca["id"], True)
-vt.hasta_ekle(hoca["id"], "elif")  # onay bekleyen istek: panoda görünür
+    vt.hoca_istegi_gonder(sporcular[ad]["id"], "sumeyra")
+    vt.istek_yanitla(hoca["id"], sporcular[ad]["id"], True)
+vt.hoca_istegi_gonder(elif_["id"], "sumeyra")  # onay bekleyen istek: hocanın Sporcu istekleri sayfasında görünür
 
 # (egzersiz, günler 0=Pzt, set, hedef tekrar)
 BUGUN_NO = datetime.now().weekday()

@@ -6,7 +6,7 @@ Spor hocası : sumeyra     (Sümeyra Tosun)
 Sporcular   : emre        (Emre Demir)
               zeynep      (Zeynep Arslan)
               fatma       (Fatma Aydoğan)
-              elif        (Elif Şahin – hocanın isteği onay bekliyor)
+              elif        (Elif Şahin – hocaya gönderdiği istek onay bekliyor)
 Spor hocası davet kodu (yeni hoca hesabı için): demo
 
 Çalıştırmak için proje klasöründeki dosyaya çift tıklayın:
