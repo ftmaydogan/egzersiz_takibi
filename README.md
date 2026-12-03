@@ -69,28 +69,41 @@ python egzersiz.py --egzersiz curl --video video.mp4 --cikti sonuc.mp4
 
 Web arayüzü açılınca **Giriş yap / Üye ol** ekranı gelir. İki hesap türü vardır:
 
-| | Hasta | Fizyoterapist |
+| | Sporcu | Spor hocası |
 |---|---|---|
 | Üyelik | Serbest | Yalnızca **davet koduyla** |
 | Egzersiz yapma (kamera / video) | ✔ | — (kayıt yapmaz) |
-| Program (egzersiz, eşikler, hedef tekrar, süre) | 🔒 Görür, değiştiremez | Hasta başına atar |
-| Seansları ve raporları görme | Kendi seansları | Listesindeki hastaların seansları |
+| Haftalık program (egzersiz, günler, set × tekrar, eşikler, süre) | 🔒 Görür, değiştiremez | Sporcu başına atar |
+| Seansları ve raporları görme | Kendi seansları | Listesindeki sporcuların seansları |
+| Seans videosu | Kendisi görür, isterse hocasıyla paylaşır | Yalnızca paylaşılan videolar |
 | Seans notu | 🔒 Okur | Yazar (PDF raporuna girer) |
-| Seans silme | Kendi seansı | Hastasının seansı |
+| Zorlanma / ağrı bildirimi | Seans sonrası gönderir | Görür, belirgin ağrıda uyarı alır |
+| Seans silme | Kendi seansı | Sporcusunun seansı |
 
-Hasta önce kendisi üye olur, sol menüdeki **Hocanı seç** sayfasında fizyoterapistinin kartından **İstek gönder** der. Fizyoterapist **Sporcu istekleri** sayfasında isteği onaylayınca hasta listesine girer. Kartlardan bir
-egzersiz seçince kamera yerine **program paneli** açılır: hedef tekrar, süre sınırı ve eşikler
-belirlenip **Programa ekle** denir. Program atanmış hasta yalnızca programdaki egzersizleri görür;
-hedef ve süre kilitlidir. Programı olmayan hasta bütün egzersizleri varsayılan ayarlarla yapabilir.
-Seanslar hastanın hesabına kaydedilir; sol menüdeki **Kayıtlı seanslar** listesinden açılır, PDF/CSV
-raporları ve işlenmiş video yeniden indirilebilir. Yetki kontrolleri sunucu tarafında
-(`veritabani.py`) yapılır; kimse bağlı olmadığı birinin seansını göremez.
+Sporcu önce kendisi üye olur, sol menüdeki **Hocanı seç** sayfasında hocasının kartından **İstek gönder** der.
+Hoca **Sporcu istekleri** sayfasında isteği onaylayınca sporcu **Sporcularım** listesine girer. Hoca bir
+sporcuyu seçip kartlardan bir egzersize tıklayınca kamera yerine **program paneli** açılır: günler, set ve
+hedef tekrar, süre sınırı ve eşikler belirlenip **Programa ekle** denir. Program atanmış sporcu yalnızca
+programdaki egzersizleri görür; hedef ve süre kilitlidir. Programı olmayan sporcu bütün egzersizleri
+varsayılan ayarlarla yapabilir. Yetki kontrolleri sunucu tarafında (`veritabani.py`) yapılır; kimse bağlı
+olmadığı birinin seansını göremez.
+
+**Sporcu menüsü:**
+
+- **Antrenman:** Bugünün planı ve egzersiz kartları; kamera ya da video buradan başlatılır.
+- **Seans geçmişi:** Takvim görünümü; bir güne tıklayınca o günün seansları, PDF/CSV raporlar ve işlenmiş video.
+- **Rozetler:** Seanslardan hesaplanan üç seviyeli başarımlar ve antrenman serisi (art arda antrenman günleri).
+- **Haftalık lig:** Plandaki her tamamlanan set ve doğru formla yapılan set puan getirir; lig her pazartesi
+  sıfırlanır. İsteyen ligde gizli kalabilir.
+
+**Spor hocası menüsü:** **Sporcularım** (her sporcunun bu haftaki plana uyumu, son antrenmanı, formu ve
+bildirimleri), **Haftalık lig**, **Sporcu istekleri**.
 
 **Davet kodu:** `.streamlit/secrets.toml` dosyasına yazılır (git'e eklenmez):
 ```toml
 fizyoterapist_kodu = "kodunuz"
 ```
-Ortam değişkeni `FIZYOTERAPIST_KODU` de kullanılabilir. Kod tanımlı değilse fizyoterapist üyeliği kapalıdır.
+Ortam değişkeni `FIZYOTERAPIST_KODU` de kullanılabilir. Kod tanımlı değilse spor hocası üyeliği kapalıdır. (Değişken adı eski "fizyoterapist" rolünden kalmadır.)
 
 Veriler proje klasöründeki `veri/` altında tutulur (`uygulama.db` SQLite veritabanı ve
 `seanslar/<no>/` klasörleri). Parolalar düz metin değil, PBKDF2 özeti olarak saklanır. `veri/`
@@ -108,10 +121,15 @@ Girişte **Beni hatırla** işaretliyse tarayıcıya 30 günlük bir oturum çer
 | `isleme.py` | Videoyu işler; kare verisi ve tekrar bazlı özet (süre, min/maks açı, hareket aralığı) toplar |
 | `goruntu.py` | Görüntü ön işleme (CLAHE, otomatik gamma) ve açı yumuşatma (One-Euro filtresi) |
 | `rapor.py` | PDF seans raporu, CSV dışa aktarma, otomatik değerlendirme metni |
-| `veritabani.py` | Üyelik (kayıt/giriş) ve seansların kalıcı kaydı (SQLite + `veri/` klasörü) |
+| `veritabani.py` | Üyelik, hoca–sporcu bağları, program, bildirimler ve seansların kalıcı kaydı (SQLite + `veri/` klasörü) |
+| `plan.py` | Haftalık plan: hangi gün ne yapılacağı, ne kadarının yapıldığı, plan serisi ve lig puanı |
+| `rozetler.py` | Rozetler ve antrenman serisi |
 | `app.py` | Streamlit arayüzü |
 | `stil.py` | Renkler, yazı tipi, üst bant, canlı takip paneli; ekip adları `EKIP` listesinden |
 | `.streamlit/config.toml` | Arayüz teması |
+| `baslat.sh` / `.bat` / `.command` | Tek tıkla kurulum ve demo veriyle başlatma |
+| `demo_veri/` | Sunum için örnek hesaplar ve seanslar (`veri_demo/` kopyası üzerinde çalışılır) |
+| `sesler/` | Form uyarılarının sesli kayıtları |
 
 ## Desteklenen egzersizler
 
@@ -123,7 +141,7 @@ Girişte **Beni hatırla** işaretliyse tarayıcıya 30 günlük bir oturum çer
 | Şınav | Dirsek (omuz-dirsek-bilek) | < 90° / > 160° | Vücut düz çizgiden saparsa uyarı |
 | Köprü (kalça kaldırma) | 180 − kalça açısı (omuz-kalça-diz) | < 20° / > 40° | Ayaklar kalçadan fazla uzaksa (diz > 120°) uyarı |
 
-Eşikler arayüzde kenar çubuğundan değiştirilebilir (hareket kısıtlılığı olan hastalar için).
+Eşikleri spor hocası program panelinden sporcu başına değiştirebilir (hareket kısıtlılığı olan sporcular için).
 
 ## Çekim önerileri
 
