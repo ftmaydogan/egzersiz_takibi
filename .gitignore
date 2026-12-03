@@ -30,8 +30,9 @@ env/
 
 # Kullanıcı hesapları ve kayıtlı seanslar (kişisel veri)
 veri/
+# Demo çalışma kopyası (baslat dosyaları demo_veri/'den kopyalar; veri_demo eski adı)
+demo_calisma/
 veri_demo/
-!demo_veri/
 
 # Gizli ayarlar (fizyoterapist davet kodu)
 .streamlit/secrets.toml

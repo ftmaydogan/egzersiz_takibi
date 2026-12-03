@@ -128,7 +128,7 @@ Girişte **Beni hatırla** işaretliyse tarayıcıya 30 günlük bir oturum çer
 | `stil.py` | Renkler, yazı tipi, üst bant, canlı takip paneli; ekip adları `EKIP` listesinden |
 | `.streamlit/config.toml` | Arayüz teması |
 | `baslat.sh` / `.bat` / `.command` | Tek tıkla kurulum ve demo veriyle başlatma |
-| `demo_veri/` | Sunum için örnek hesaplar ve seanslar (`veri_demo/` kopyası üzerinde çalışılır) |
+| `demo_veri/` | Sunum için örnek hesaplar ve seanslar (`demo_calisma/` kopyası üzerinde çalışılır) |
 | `sesler/` | Form uyarılarının sesli kayıtları |
 
 ## Desteklenen egzersizler

@@ -28,9 +28,9 @@ if ! cmp -s requirements.txt .venv/.kurulu; then
     cp requirements.txt .venv/.kurulu
 fi
 .venv/bin/python -c "from egzersiz import model_indir; model_indir()" || exit 1
-[ -d veri_demo ] || cp -R demo_veri veri_demo
+[ -d demo_calisma ] || cp -R demo_veri demo_calisma
 
-export EGZERSIZ_VERI=veri_demo FIZYOTERAPIST_KODU=demo
+export EGZERSIZ_VERI=demo_calisma FIZYOTERAPIST_KODU=demo
 if [ "${EGZERSIZ_TARAYICI:-1}" = "1" ]; then
     ( sleep 4; if command -v open >/dev/null 2>&1; then open "http://localhost:$PORT"; else xdg-open "http://localhost:$PORT"; fi ) >/dev/null 2>&1 &
 fi

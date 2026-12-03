@@ -19,8 +19,8 @@ copy /y requirements.txt .venv\.kurulu >nul
 :paketler_tamam
 .venv\Scripts\python -c "from egzersiz import model_indir; model_indir()"
 if errorlevel 1 goto hata
-if not exist veri_demo xcopy demo_veri veri_demo\ /e /i /q >nul
-set EGZERSIZ_VERI=veri_demo
+if not exist demo_calisma xcopy demo_veri demo_calisma\ /e /i /q >nul
+set EGZERSIZ_VERI=demo_calisma
 set FIZYOTERAPIST_KODU=demo
 set PYTHONUTF8=1
 start "" /b cmd /c "timeout /t 5 >nul & start http://localhost:8501"

@@ -14,6 +14,6 @@ Spor hocası davet kodu (yeni hoca hesabı için): demo
   Windows : baslat.bat
   Linux   : ./baslat.sh
 
-Uygulama bu klasörün bir kopyasını (veri_demo/) kullanır; buradaki veri değişmez.
-Veriyi başa almak için uygulamayı kapatıp veri_demo klasörünü silin.
+Uygulama bu klasörün bir kopyasını (demo_calisma/) kullanır; buradaki veri değişmez.
+Veriyi başa almak için uygulamayı kapatıp demo_calisma klasörünü silin.
 Haftalık lig her pazartesi sıfırlanır.
