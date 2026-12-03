@@ -1,0 +1,19 @@
+SUNUM DEMO VERİSİ
+
+Tüm hesapların parolası: demo1234
+
+Spor hocası : sumeyra     (Sümeyra Tosun)
+Sporcular   : emre        (Emre Demir)
+              zeynep      (Zeynep Arslan)
+              fatma       (Fatma Aydoğan)
+              elif        (Elif Şahin – hocaya gönderdiği istek onay bekliyor)
+Spor hocası davet kodu (yeni hoca hesabı için): demo
+
+Çalıştırmak için proje klasöründeki dosyaya çift tıklayın:
+  macOS   : baslat.command
+  Windows : baslat.bat
+  Linux   : ./baslat.sh
+
+Uygulama bu klasörün bir kopyasını (veri_demo/) kullanır; buradaki veri değişmez.
+Veriyi başa almak için uygulamayı kapatıp veri_demo klasörünü silin.
+Haftalık lig her pazartesi sıfırlanır.

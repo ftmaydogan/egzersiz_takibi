@@ -75,7 +75,7 @@ class _PDF(FPDF):
     def header(self):
         self.set_font("DejaVu", "", 8)
         self.set_text_color(130)
-        self.cell(0, 6, "Poz Tahmini ile Egzersiz ve Fizyoterapi Takibi", align="R")
+        self.cell(0, 6, "Egzersiz Takibi · Poz tahmini ile hareket analizi", align="R")
         self.ln(8)
 
     def footer(self):
@@ -106,6 +106,8 @@ def pdf_raporu(sonuc, kisi="", video_adi="", notlar=""):
         ("İzlenen açı", IZLENEN_ACI.get(sonuc.egzersiz, "-")),
         ("Eşikler", f"aşağı < {sonuc.asagi_esik:.0f}°, yukarı > {sonuc.yukari_esik:.0f}°"),
         ("Video", f"{video_adi or '-'}  ({sonuc.sure_s:.1f} s, {sonuc.fps:.0f} fps)"),
+        ("Ölçülen taraf", getattr(sonuc, "taraf_metni", "-")),
+        ("Görüntü işleme", getattr(sonuc, "ayar_metni", "-")),
         ("Poz tespit oranı", f"%{sonuc.tespit_orani:.0f} ({sonuc.poz_bulunan_kare}/{sonuc.toplam_kare} kare)"),
         ("Rapor tarihi", datetime.now().strftime("%d.%m.%Y %H:%M")),
     ]
@@ -113,7 +115,7 @@ def pdf_raporu(sonuc, kisi="", video_adi="", notlar=""):
         pdf.set_text_color(110)
         pdf.cell(38, 6, k)
         pdf.set_text_color(20)
-        pdf.cell(0, 6, v, new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 6, v, new_x="LMARGIN", new_y="NEXT")  # uzun değer (ör. ayarlar) alt satıra geçsin
     pdf.ln(3)
 
     # Özet kutuları
@@ -143,12 +145,19 @@ def pdf_raporu(sonuc, kisi="", video_adi="", notlar=""):
     pdf.cell(0, 7, "Değerlendirme", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("DejaVu", "", 9.5)
     pdf.multi_cell(0, 5.2, degerlendirme_metni(sonuc), new_x="LMARGIN", new_y="NEXT")
-    if notlar.strip():
-        pdf.ln(1)
-        pdf.set_text_color(110)
-        pdf.multi_cell(0, 5.2, f"Not: {notlar.strip()}", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_text_color(20)
     pdf.ln(3)
+
+    # Seans notu: ayrı başlık ve açık mavi zeminli kutu, normal koyu yazı (silik görünmesin)
+    if notlar.strip():
+        pdf.set_font("DejaVu", "B", 11)
+        pdf.set_text_color(20)
+        pdf.cell(0, 7, "Seans notu", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("DejaVu", "", 10)
+        pdf.set_fill_color(236, 241, 254)
+        pdf.set_draw_color(46, 91, 218)
+        pdf.multi_cell(0, 5.6, notlar.strip(), border="L", fill=True, padding=(2.5, 3, 2.5, 4),
+                       new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(3)
 
     # Grafik
     if len(sonuc.kareler):

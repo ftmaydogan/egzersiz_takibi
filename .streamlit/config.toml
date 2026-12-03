@@ -1,17 +1,26 @@
 # Açık ve koyu tema: Streamlit sistem ayarına göre seçer,
 # sağ üstteki menüden (Settings > Theme) değiştirilebilir.
+# Renkler stil.py'deki PALET ile uyumludur; birini değiştirirken ötekini de güncelleyin.
 
 [theme.light]
-primaryColor = "#2F6F62"
-backgroundColor = "#F3F6F5"
-secondaryBackgroundColor = "#E6EEEB"
-textColor = "#1E2A2B"
+primaryColor = "#2E5BDA"
+backgroundColor = "#E8ECF2"
+secondaryBackgroundColor = "#DDE3EB"
+textColor = "#172033"
 
 [theme.dark]
-primaryColor = "#3F8A78"
-backgroundColor = "#121B1A"
-secondaryBackgroundColor = "#1B2826"
-textColor = "#E4ECEA"
+primaryColor = "#4C78E8"
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#161B24"
+textColor = "#E7EAF0"
+
+# static/ klasörü app/static/ adresinden sunulur (giriş ekranı arka plan fotoğrafları)
+[server]
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
+
+# "viewer": Deploy düğmesi ve geliştirici seçenekleri gizli; sağ üstteki menüde tema (Settings > Theme) kalır
+[client]
+toolbarMode = "viewer"

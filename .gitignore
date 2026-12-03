@@ -24,3 +24,14 @@ env/
 .vscode/
 .idea/
 .DS_Store
+
+# Yerel yedekler
+.yedek/
+
+# Kullanıcı hesapları ve kayıtlı seanslar (kişisel veri)
+veri/
+veri_demo/
+!demo_veri/
+
+# Gizli ayarlar (fizyoterapist davet kodu)
+.streamlit/secrets.toml
